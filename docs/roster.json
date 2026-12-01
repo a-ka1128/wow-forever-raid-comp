@@ -1,0 +1,31 @@
+{
+  "v": 2,
+  "main": 40,
+  "updatedAt": "2026-12-01T13:13:01.835Z",
+  "rosters": {
+    "10": {
+      "info": {
+        "title": "",
+        "when": "",
+        "note": ""
+      },
+      "slots": []
+    },
+    "20": {
+      "info": {
+        "title": "",
+        "when": "",
+        "note": ""
+      },
+      "slots": []
+    },
+    "40": {
+      "info": {
+        "title": "",
+        "when": "",
+        "note": ""
+      },
+      "slots": []
+    }
+  }
+}

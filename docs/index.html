@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>WoW 포에버 공대 편성</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght%40500;600&family=IBM+Plex+Sans+KR:wght%40400;500;600;700&display=swap">
+</head>
+<body>
+<style id="rc-style">
+/* Layout: 작전판. 위에 제목과 역할 집계, 가운데 파티 열 격자(행 높이 맞춤), 아래 직업·버프 점검 카드 */
+:root{
+  --bg:#e8ecf1; --panel:#f7f8fa; --ink:#141920; --muted:#59636f; --line:#c8cfd8;
+  --accent:#86590c; --accent-ink:#ffffff; --accent-soft:#efe2c6;
+  --tank:#3867ae; --heal:#2a8150; --dps:#ad432d; --on-role:#ffffff;
+  --ok:#2a8150; --miss:#ad432d;
+  --shadow:0 1px 2px rgb(20 30 45 / .08), 0 6px 18px rgb(20 30 45 / .06);
+  --f-display:"Black Han Sans","IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10141a; --panel:#181e26; --ink:#e6eaef; --muted:#97a1ad; --line:#2a333f;
+  --accent:#dcaa4c; --accent-ink:#1b1305; --accent-soft:#33291a;
+  --tank:#80a6e6; --heal:#62c48a; --dps:#ea8169; --on-role:#0d1420;
+  --ok:#62c48a; --miss:#ea8169; --shadow:0 1px 0 rgb(0 0 0 / .3);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#10141a; --panel:#181e26; --ink:#e6eaef; --muted:#97a1ad; --line:#2a333f;
+  --accent:#dcaa4c; --accent-ink:#1b1305; --accent-soft:#33291a;
+  --tank:#80a6e6; --heal:#62c48a; --dps:#ea8169; --on-role:#0d1420;
+  --ok:#62c48a; --miss:#ea8169; --shadow:0 1px 0 rgb(0 0 0 / .3);
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.booting{color:var(--muted)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;gap:20px 32px;justify-content:space-between;align-items:flex-end}
+.titleblock{min-width:0;flex:1 1 320px}
+.eyebrow{margin:0;font:600 12px/1 var(--f-mono);letter-spacing:.16em;color:var(--muted)}
+h1{margin:10px 0 6px;font:400 clamp(30px,5vw,44px)/1.05 var(--f-display);letter-spacing:.01em;text-wrap:balance}
+.sub{margin:0;color:var(--muted)}
+.meta{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.meta b{font-weight:700}
+.meta .when{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.note{margin:6px 0 0;max-width:65ch;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.badge{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px}
+.roles{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.roles>div{padding:8px 18px;text-align:center;min-width:76px}
+.roles>div+div{border-left:1px solid var(--line)}
+.roles .k{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.roles .v{display:block;font:600 28px/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
+.roles .tank .v{color:var(--tank)} .roles .dps .v{color:var(--dps)} .roles .heal .v{color:var(--heal)}
+.roles .tbd .v{color:var(--muted);font-size:20px;line-height:1.4}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;cursor:pointer;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--miss);border-color:color-mix(in srgb, var(--miss) 45%, var(--line))}
+.btn svg{width:16px;height:16px;flex:none}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;margin-bottom:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 8px;border:0;border-radius:10px;background:transparent;cursor:pointer;min-width:0}
+.tab b{font:400 22px/1.1 var(--f-display);letter-spacing:.01em}
+.tab span{font:500 12px/1.3 var(--f-mono);color:var(--muted)}
+.tab:hover{background:color-mix(in srgb, var(--ink) 6%, transparent)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] span{color:color-mix(in srgb, var(--bg) 75%, transparent)}
+.editing-tab{font-weight:700;font-size:14px;padding:0 4px}
+
+/* edit chrome */
+#chrome{display:contents}
+.editbar{position:sticky;top:env(safe-area-inset-top, 0px);z-index:6;margin-top:22px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--accent-soft);border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);border-radius:12px}
+.editbar .grow{flex:1 1 0}
+.dirty{font-size:13px;font-weight:600;color:var(--accent)}
+.dirty.clean{color:var(--muted);font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:8px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.infoedit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label,.fl{font-size:12px;font-weight:600;color:var(--muted)}
+.field input,.sheet input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.palette{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.pal-hint{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.pal-hint.on{color:var(--accent);font-weight:600}
+.pal-rows{display:flex;flex-wrap:wrap;gap:8px 14px}
+.pal-c{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{border:1px solid transparent;border-radius:999px;padding:4px 9px;font-size:12.5px;font-weight:600;cursor:pointer;background:var(--fill);color:var(--sink);user-select:none;-webkit-user-select:none;line-height:1.3}
+.chip.cls{background:transparent;color:var(--ink);border-color:var(--fill);border-width:2px}
+.chip.role{background:var(--fill);color:var(--on-role)}
+.chip.rpair{background:linear-gradient(90deg,var(--fill) 50%,var(--fill2) 50%);color:var(--on-role)}
+.ob.rpair[aria-pressed="true"]{background:linear-gradient(90deg,var(--fill) 50%,var(--fill2) 50%)}
+.chip[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:1px}
+
+/* board */
+.board{--cols:4;margin-top:24px;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:14px;row-gap:6px}
+.group{grid-row:span 6;display:grid;grid-template-rows:subgrid;row-gap:6px;min-width:0}
+@supports not (grid-template-rows:subgrid){.group{grid-template-rows:auto repeat(5,minmax(66px,auto))}}
+.glabel{margin:0;padding:12px 2px 2px;font:600 13px/1 var(--f-mono);letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between}
+.glabel b{font-family:var(--f-body);font-size:15px;color:var(--ink);letter-spacing:0}
+.slot{position:relative;min-height:66px;min-width:0;border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;text-align:center;background:var(--fill);color:var(--sink);border:2px solid transparent;box-shadow:var(--shadow)}
+.slot.priest{border-color:color-mix(in srgb, var(--ink) 18%, transparent)}
+.slot .nm{font-weight:700;font-size:17px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;max-width:100%}
+.slot .sp{font-weight:500;font-size:13px;line-height:1.3;opacity:.9;max-width:100%;overflow-wrap:anywhere}
+.slot.tbd{background:color-mix(in srgb, var(--fill) 24%, var(--panel));border:2px dashed color-mix(in srgb, var(--fill) 80%, var(--ink));color:var(--ink);box-shadow:none}
+.slot.tbd .nm{color:var(--muted);font-weight:600}
+.slot.pair{background:linear-gradient(90deg,var(--fill) 50%,var(--fill2) 50%)}
+.slot.pair.tbd{background:linear-gradient(90deg,color-mix(in srgb, var(--fill) 24%, var(--panel)) 50%,color-mix(in srgb, var(--fill2) 24%, var(--panel)) 50%);border-color:var(--muted)}
+.slot.pair .sp{display:grid;grid-template-columns:1fr auto 1fr;width:100%;align-items:center;opacity:1}
+.slot.pair .sp .h1{color:var(--sink);text-align:center}
+.slot.pair .sp .h2{color:var(--sink2);text-align:center}
+.slot.pair .sp .or{font-size:11px;font-weight:700;padding:1px 5px;border-radius:999px;background:var(--panel);color:var(--ink)}
+.slot.pair.tbd .sp .h1,.slot.pair.tbd .sp .h2{color:var(--ink)}
+.slot.pair .nm{color:var(--pairink)}
+.slot.pair.tbd .nm{color:var(--muted)}
+.slot.empty{background:transparent;border:2px dashed var(--line);color:var(--muted);box-shadow:none}
+.slot.empty .nm{font-weight:500;font-size:15px}
+.slot.empty .sp{font-size:12px}
+.editing .slot{cursor:pointer;user-select:none;-webkit-user-select:none}
+.editing .slot:hover{outline:2px solid color-mix(in srgb, var(--ink) 40%, transparent);outline-offset:1px}
+.slot.drop{outline:3px solid var(--accent)!important;outline-offset:2px}
+.slot.dragging{opacity:.35}
+.slot.swapfrom{outline:3px dashed var(--accent);outline-offset:2px}
+.ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;opacity:.92;box-shadow:0 10px 30px rgb(0 0 0 / .3)}
+.ghost.chip{width:auto!important;height:auto!important}
+.is-dragging,.is-dragging *{cursor:grabbing!important}
+.hidden-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+
+/* summary */
+.summary{margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:700}
+.rolebar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line);margin-bottom:8px}
+.rolebar span{display:block;height:100%}
+.rolelegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin:0 0 14px}
+.rolelegend b{color:var(--ink);font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.cls-table{width:100%;border-collapse:collapse;font-size:14px}
+.cls-table td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
+.cls-table td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;width:3ch;font-weight:600}
+.cls-table td.d{color:var(--muted);font-size:13px;padding-left:12px}
+.cls-table tr.zero td{color:var(--muted);opacity:.6}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px;background:var(--fill);border:1px solid color-mix(in srgb, var(--ink) 15%, transparent)}
+.buffs h3{margin:14px 0 6px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.buffs h3:first-of-type{margin-top:0}
+.buff-note{margin:-6px 0 12px;font-size:12.5px;color:var(--muted)}
+.buff{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.buff .mk{font-weight:700}
+.buff.ok .mk{color:var(--ok)} .buff.no .mk{color:var(--miss)}
+.buff .by{color:var(--muted);font-size:12.5px}
+.buff .pd{display:flex;gap:3px;align-items:center;justify-self:end}
+.buff .pd i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line);font:600 10px/13px var(--f-mono);font-style:normal;text-align:center;color:var(--muted)}
+.buff .pd i.on{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+.buff .cnt{justify-self:end;font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:0;margin-left:12px;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.steps{margin:0;padding-left:20px;font-size:14px;display:grid;gap:4px}
+.sheet a{color:var(--accent);font-weight:600}
+.foot{margin-top:28px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+
+/* banners, sheets, toasts */
+.banner{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--accent-soft);font-size:14px;font-weight:600}
+.overlay{position:fixed;inset:0;z-index:40;background:rgb(8 12 18 / .45);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{width:min(560px,100%);max-height:calc(100% - 16px);overflow:auto;background:var(--panel);color:var(--ink);border-radius:14px;padding:18px 18px 16px;box-shadow:0 20px 60px rgb(0 0 0 / .35);display:flex;flex-direction:column;gap:12px}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sh-head h2{margin:0;font-size:18px}
+.sh-nav{display:flex;gap:4px}
+.iconbtn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:18px;line-height:1}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0;min-width:0}
+legend{font-size:13px;font-weight:700;padding:0 4px}
+.opt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opt .lab{width:100%;font-size:12px;color:var(--muted);font-weight:600;margin-top:4px}
+.ob{border:2px solid var(--fill, var(--line));background:transparent;border-radius:8px;padding:6px 10px;font-size:13.5px;font-weight:600;cursor:pointer}
+.ob[aria-pressed="true"]{background:var(--fill, var(--ink));color:var(--sink, var(--bg))}
+.ob[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.ob.plain{--fill:var(--line)}
+.ob.plain[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sh-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sh-foot .grow{flex:1 1 0}
+.modal-img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.modal-text{width:100%;min-height:220px;font:13px/1.5 var(--f-mono);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:70;max-width:min(92vw,520px);padding:11px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;box-shadow:0 10px 30px rgb(0 0 0 / .25)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:760px){
+  .board{--cols:2 !important}
+  .side{align-items:stretch;width:100%}
+  .actions{justify-content:flex-start}
+  .roles>div{flex:1 1 0;padding:8px 6px;min-width:0}
+  .summary{grid-template-columns:minmax(0,1fr)}
+  .infoedit{grid-template-columns:minmax(0,1fr)}
+  .overlay{align-items:flex-end;padding:0}
+  .sheet{width:100%;border-radius:16px 16px 0 0;max-height:88%;padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px))}
+  .slot .nm{font-size:16px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+<div id="app" class="wrap"><p class="booting">편성표를 불러오는 중…</p></div>
+<script type="application/json" id="rc-data">{"v":2,"main":40,"updatedAt":"2026-12-01T13:13:01.835Z","rosters":{"10":{"info":{"title":"","when":"","note":""},"slots":[]},"20":{"info":{"title":"","when":"","note":""},"slots":[]},"40":{"info":{"title":"","when":"","note":""},"slots":[]}}}</script>
+<script id="rc-app">
+(function () {
+'use strict';
+
+/* ---------- 게시용 문서 조립 (페이지가 자기 자신을 새 버전으로 저장) ---------- */
+var SKEL_RESET = ':root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}';
+var SKEL_OPEN = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' + SKEL_RESET + '</style></head><body>\n';
+var SKEL_CLOSE = '\n</body></html>';
+// 파일 맨 위 <title>~폰트 <link> 블록과 글자 하나까지 똑같이 유지할 것 (페이지가 자기 자신을 다시 게시할 때 쓴다)
+var HEAD_HTML = '<title>WoW 포에버 공대 편성</title>\n' +
+  '<meta name="claude:viewport-fit-sides" content="cover">\n' +
+  '<link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+  '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght%40500;600&family=IBM+Plex+Sans+KR:wght%40400;500;600;700&display=swap">\n';
+var SHELL_HTML = '<div id="app" class="wrap"><p class="booting">편성표를 불러오는 중…</p></div>\n';
+
+function buildDocument(st) {
+  var css = document.getElementById('rc-style').textContent;
+  var js = document.getElementById('rc-app').textContent;
+  var json = JSON.stringify(compact(st)).replace(/</g, '\\u003c');
+  return SKEL_OPEN + HEAD_HTML +
+    '<style id="rc-style">' + css + '</style>\n' + SHELL_HTML +
+    '<script type="application/json" id="rc-data">' + json + '</scr' + 'ipt>\n' +
+    '<script id="rc-app">' + js + '</scr' + 'ipt>\n' + SKEL_CLOSE;
+}
+
+/* ---------- 직업·특성 ---------- */
+var CLASSES = [
+  { k: 'warrior', n: '전사', s: '전사', c: '#C69B6D', specs: [['arms', '무기', 'melee'], ['fury', '분노', 'melee'], ['prot', '방어', 'tank']] },
+  { k: 'paladin', n: '성기사', s: '기사', c: '#F48CBA', specs: [['holy', '신성', 'heal'], ['prot', '보호', 'tank'], ['ret', '징벌', 'melee']] },
+  { k: 'hunter', n: '사냥꾼', s: '냥꾼', c: '#AAD372', specs: [['bm', '야수', 'ranged'], ['mm', '사격', 'ranged'], ['sv', '생존', 'ranged']] },
+  { k: 'rogue', n: '도적', s: '도적', c: '#FFF468', specs: [['assa', '암살', 'melee'], ['combat', '전투', 'melee'], ['sub', '잠행', 'melee']] },
+  { k: 'priest', n: '사제', s: '사제', c: '#F4F4F4', specs: [['disc', '수양', 'heal'], ['holy', '신성', 'heal'], ['shadow', '암흑', 'ranged']] },
+  { k: 'shaman', n: '주술사', s: '술사', c: '#0070DD', specs: [['ele', '정기', 'ranged'], ['enh', '고양', 'melee'], ['resto', '복원', 'heal']] },
+  { k: 'mage', n: '마법사', s: '법사', c: '#3FC7EB', specs: [['arcane', '비전', 'ranged'], ['fire', '화염', 'ranged'], ['frost', '냉기', 'ranged']] },
+  { k: 'warlock', n: '흑마법사', s: '흑마', c: '#8788EE', specs: [['aff', '고통', 'ranged'], ['demo', '악마', 'ranged'], ['destro', '파괴', 'ranged']] },
+  { k: 'druid', n: '드루이드', s: '드루', c: '#FF7C0A', specs: [['balance', '조화', 'ranged'], ['bear', '야탱', 'tank'], ['cat', '야딜', 'melee'], ['resto', '회복', 'heal']] }
+];
+var CL = Object.create(null); // roster.json의 'constructor' 같은 값이 직업으로 통과하지 않게
+CLASSES.forEach(function (c) { CL[c.k] = c; c.ink = inkFor(c.c); });
+var ROLE_ONLY = [['tank', '탱커'], ['dps', '딜러'], ['heal', '힐러']];
+var ROLE_LABEL = { tank: '탱커', dps: '딜러', heal: '힐러', melee: '근접 딜러', ranged: '원거리 딜러' };
+var ROLE_SHORT = { tank: '탱', dps: '딜', heal: '힐' };
+var ROLE_PAIRS = [['tank', 'dps'], ['dps', 'heal'], ['heal', 'tank']];
+function pairLabel(pr) { return pr.split(',').map(function (r) { return ROLE_SHORT[r]; }).join(' or '); }
+var ROLE_VAR = { tank: 'var(--tank)', heal: 'var(--heal)', dps: 'var(--dps)' };
+var ROLE_HEX = { tank: '#80a6e6', heal: '#62c48a', dps: '#ea8169' };
+
+/* 포에버 베타 기준(2026-10 베타 노트를 정리한 커뮤니티 가이드): 아래 버프는 공대 전체에 걸려 한 명만 있어도 된다 */
+var BUFFS_RAID = [
+  { n: '인내의 기원', p: [['priest']] },
+  { n: '신비한 총명함', p: [['mage']] },
+  { n: '야생의 선물', p: [['druid']] },
+  { n: '상급 축복', p: [['paladin']], tip: '축복 하나가 직업 하나씩, 성기사 수만큼 종류' },
+  { n: '전투의 외침', p: [['warrior']] },
+  { n: '주술사 토템 (질풍·은총·대지력·불꽃)', p: [['shaman']], tip: '질풍·불꽃은 파티 단위라는 가이드도 있음' },
+  { n: '무리의 우두머리', p: [['druid', 'bear'], ['druid', 'cat']] },
+  { n: '달빛야수 오라', p: [['druid', 'balance']] },
+  { n: '정조준 오라', p: [['hunter', 'mm']] },
+  { n: '전투 중 부활 (환생·영혼석)', p: [['druid'], ['warlock']] },
+  { n: '소환 의식', p: [['warlock']] }
+];
+/* 아직 파티(5명) 안에만 걸리는 것: 파티마다 따로 챙긴다 */
+var BUFFS_PARTY = [
+  { n: '성기사 오라', p: [['paladin']] },
+  { n: '마나샘·돌가죽 토템', p: [['shaman']] },
+  { n: '피의 서약', p: [['warlock']] },
+  { n: '흡혈의 손길', p: [['priest', 'shadow']] }
+];
+var CLEANSE = [
+  { n: '저주 해제', p: [['mage'], ['druid']] },
+  { n: '독 해제', p: [['druid'], ['shaman'], ['paladin']] },
+  { n: '질병 해제', p: [['priest'], ['shaman'], ['paladin']] },
+  { n: '마법 해제', p: [['priest'], ['paladin'], ['warlock']] }
+];
+
+/* ---------- 색 계산 ---------- */
+function hexRgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function lum(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function inkFor(bg) { return contrast(bg, '#111418') >= contrast(bg, '#ffffff') ? '#111418' : '#ffffff'; }
+function inkForPair(a, b) {
+  var d = Math.min(contrast(a, '#111418'), contrast(b, '#111418'));
+  var w = Math.min(contrast(a, '#ffffff'), contrast(b, '#ffffff'));
+  return d >= w ? '#111418' : '#ffffff';
+}
+function mix(a, b, t) { var x = hexRgb(a), y = hexRgb(b); return '#' + x.map(function (v, i) { return Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0'); }).join(''); }
+
+/* ---------- 상태 ---------- */
+function blankSlot() { return { n: '', a: {}, b: null }; }
+function cleanCand(x) {
+  if (!x || typeof x !== 'object') return {};
+  if (x.c && CL[x.c]) {
+    var o = { c: x.c };
+    if (x.s && CL[x.c].specs.some(function (s) { return s[0] === x.s; })) o.s = x.s;
+    return o;
+  }
+  if (x.r === 'tank' || x.r === 'dps' || x.r === 'heal') return { r: x.r };
+  return {};
+}
+function isSet(x) { return !!(x && (x.c || x.r)); }
+/* 10·20·40인 편성은 서로 따로 저장한다: { v:2, main, updatedAt, rosters: { 10:{info,slots}, 20:…, 40:… } } */
+var SIZES = [10, 20, 40];
+function normRoster(r, n) {
+  r = r && typeof r === 'object' ? r : {};
+  var inf = r.info || {}, out = { info: { title: '', when: '', note: '' }, slots: [] };
+  ['title', 'when', 'note'].forEach(function (k) { out.info[k] = typeof inf[k] === 'string' ? inf[k].slice(0, k === 'note' ? 400 : 60) : ''; });
+  for (var i = 0; i < n; i++) {
+    var s = (r.slots || [])[i] || {};
+    var b = cleanCand(s.b);
+    out.slots.push({ n: typeof s.n === 'string' ? s.n.slice(0, 40) : '', a: cleanCand(s.a), b: isSet(b) ? b : null });
+  }
+  return out;
+}
+function normalize(d) {
+  d = d && typeof d === 'object' ? d : {};
+  var out = { v: 2, main: SIZES.indexOf(d.main) >= 0 ? d.main : 20, updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt : null, rosters: {} };
+  if (d.rosters && typeof d.rosters === 'object') {
+    SIZES.forEach(function (n) { out.rosters[n] = normRoster(d.rosters[n], n); });
+  } else { // 예전(한 편성만 있던) 데이터: 그 인원 탭으로 옮긴다
+    var sz = SIZES.indexOf(d.size) >= 0 ? d.size : 20;
+    SIZES.forEach(function (n) { out.rosters[n] = normRoster(n === sz ? d : null, n); });
+    out.main = sz;
+  }
+  return out;
+}
+function compactRoster(r) {
+  var slots = r.slots.map(function (s) {
+    var o = {};
+    if (s.n) o.n = s.n;
+    if (isSet(s.a)) o.a = s.a;
+    if (isSet(s.b)) o.b = s.b;
+    return o;
+  });
+  while (slots.length && !Object.keys(slots[slots.length - 1]).length) slots.pop();
+  return { info: r.info, slots: slots };
+}
+function compact(st) {
+  var r = {};
+  SIZES.forEach(function (n) { r[n] = compactRoster(st.rosters[n]); });
+  return { v: 2, main: st.main, updatedAt: st.updatedAt, rosters: r };
+}
+/* 지금 보고 있는 탭의 편성 (slots·info는 state 안의 객체를 그대로 가리킨다) */
+var cur = 20;
+function V(st) { var r = (st || state).rosters[cur]; return { size: cur, slots: r.slots, info: r.info }; }
+function tabFromHash() { var m = /^#r(10|20|40)$/.exec(location.hash || ''); return m ? +m[1] : null; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function same(a, b) { return JSON.stringify(compact(a)) === JSON.stringify(compact(b)); }
+
+var pub;
+try { pub = normalize(JSON.parse(document.getElementById('rc-data').textContent)); } catch (e) { pub = normalize({}); }
+var state = clone(pub);
+cur = tabFromHash() || pub.main;
+
+var editing = false, canEdit = false, localMode = false, capsReady = false;
+var artifactApi = null, userApi = null;
+var hist = [], redoStack = [];
+var sheetIdx = null, armed = null, swapFrom = null, confirmKind = null, publishing = false;
+var restoreDraft = null, nameHistArmed = false, suppressClick = false;
+
+/* ---------- 역할·라벨 ---------- */
+function roleOf(x) {
+  if (!x) return null;
+  if (x.r) return x.r;
+  var C = CL[x.c]; if (!C) return null;
+  if (x.s) { var sp = C.specs.filter(function (s) { return s[0] === x.s; })[0]; return sp ? sp[2] : null; }
+  var rs = C.specs.map(function (s) { return s[2]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  return rs.length === 1 ? rs[0] : null;
+}
+function bucket(r) { return r === 'melee' || r === 'ranged' || r === 'dps' ? 'dps' : r; }
+function slotRole(s) {
+  var ra = roleOf(s.a);
+  if (!isSet(s.b)) return ra;
+  var rb = roleOf(s.b); // 후보가 둘이면 두 역할이 같을 때만 그 역할로 센다 (탱 or 딜, 드루 or 사제 → 미정)
+  return ra && rb && bucket(ra) === bucket(rb) ? ra : null;
+}
+function hasContent(s) { return !!(s.n.trim() || isSet(s.a) || isSet(s.b)); }
+function specName(x) { var C = CL[x.c]; var sp = C && C.specs.filter(function (s) { return s[0] === x.s; })[0]; return sp ? sp[1] : ''; }
+function candLabel(x, inPair) {
+  if (!x) return '';
+  if (x.c && x.s) return specName(x);
+  if (x.r) return inPair ? ROLE_SHORT[x.r] : ROLE_LABEL[x.r];
+  if (x.c) return inPair ? CL[x.c].s : '전문화 미정';
+  return '';
+}
+function candFill(x) { return x.c ? CL[x.c].c : x.r ? ROLE_VAR[x.r] : null; }
+function candInk(x) { return x.c ? CL[x.c].ink : 'var(--on-role)'; }
+function slotName(s) {
+  if (s.n.trim()) return s.n.trim();
+  var a = s.a.c ? CL[s.a.c].s : '', b = s.b && s.b.c ? CL[s.b.c].s : '';
+  if (a && b && a !== b) return a + ' / ' + b;
+  return a || b || '(미정)';
+}
+function slotSub(s) {
+  if (isSet(s.b)) return '(' + (candLabel(s.a, true) || '?') + ') or (' + candLabel(s.b, true) + ')';
+  var l = candLabel(s.a, false);
+  return l ? '(' + l + ')' : '';
+}
+function visibleSlots(st) { return st.slots.slice(0, st.size); }
+function roleCounts(st) {
+  var r = { tank: 0, dps: 0, heal: 0, melee: 0, ranged: 0, tbd: 0, open: 0 };
+  visibleSlots(st).forEach(function (s) {
+    if (!hasContent(s)) { r.open++; return; }
+    var x = slotRole(s);
+    if (!x) { r.tbd++; return; }
+    r[bucket(x)]++;
+    if (x === 'melee' || x === 'ranged') r[x]++;
+  });
+  return r;
+}
+function provides(s, p) { var a = s.a; return !!(a && a.c === p[0] && (!p[1] || a.s === p[1])); }
+function covered(slots, list) { return slots.filter(function (s) { return list.some(function (p) { return provides(s, p); }); }).length; }
+
+/* ---------- 유틸 ---------- */
+function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function fmtTime(iso) {
+  if (!iso) return '';
+  var d = new Date(iso); if (isNaN(d)) return '';
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+var ICON = {
+  img: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 2-2 2.5 2.5"/></svg>',
+  txt: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg>',
+  pen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
+  undo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4L2 7l3 3"/><path d="M2 7h7.5a4 4 0 010 8H7"/></svg>',
+  redo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 4l3 3-3 3"/><path d="M14 7H6.5a4 4 0 000 8H9"/></svg>',
+  trash: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v5M9.2 6.5v5"/></svg>'
+};
+
+/* ---------- 뼈대 ---------- */
+var app = $('app');
+app.innerHTML =
+  '<nav class="tabs" id="tabs" role="tablist" aria-label="공대 인원"></nav>' +
+  '<header class="top" id="hdr"></header>' +
+  '<div id="banner"></div>' +
+  '<div id="chrome"></div>' +
+  '<div id="board" class="board" aria-label="파티 편성"></div>' +
+  '<section id="summary" class="summary" aria-label="편성 점검"></section>' +
+  '<footer id="ft" class="foot"></footer>' +
+  '<div id="sheetRoot"></div><div id="modalRoot"></div>' +
+  '<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>';
+
+/* ---------- 렌더 ---------- */
+function renderHeader() {
+  var rc = roleCounts(V()), inf = V().info;
+  var meta = '';
+  if (inf.title.trim() || inf.when.trim()) {
+    meta = '<p class="meta">' + (inf.title.trim() ? '<b>' + esc(inf.title) + '</b>' : '') + (inf.when.trim() ? '<span class="when">' + esc(inf.when) + '</span>' : '') + '</p>';
+  }
+  var note = inf.note.trim() ? '<p class="note">' + esc(inf.note) + '</p>' : '';
+  var right = '';
+  if (canEdit && !editing) right = '<button class="btn" id="btnEdit" type="button">' + ICON.pen + '편성 수정</button>';
+  else if (!canEdit && capsReady) right = '<span class="badge" title="공대장만 바꿀 수 있어요">보기 전용</span>';
+  $('hdr').innerHTML =
+    '<div class="titleblock">' +
+      '<p class="eyebrow">RAID ROSTER · ' + cur + ' PLAYERS</p>' +
+      '<h1>' + cur + '인 파티 편성</h1>' +
+      '<p class="sub">공대장이 등록한 현재 파티 구성입니다.</p>' + meta + note +
+    '</div>' +
+    '<div class="side">' +
+      '<div class="actions">' + right +
+        '<button class="btn" id="btnText" type="button">' + ICON.txt + '텍스트 복사</button>' +
+        '<button class="btn primary" id="btnImg" type="button">' + ICON.img + '편성표 이미지 복사</button>' +
+      '</div>' +
+      '<div class="roles" aria-label="역할 집계">' +
+        '<div class="tank"><span class="k">탱커</span><span class="v">' + rc.tank + '</span></div>' +
+        '<div class="dps"><span class="k">딜러</span><span class="v">' + rc.dps + '</span></div>' +
+        '<div class="heal"><span class="k">힐러</span><span class="v">' + rc.heal + '</span></div>' +
+        ((rc.tbd + rc.open) ? '<div class="tbd"><span class="k">미정·빈칸</span><span class="v">' + (rc.tbd + rc.open) + '</span></div>' : '') +
+      '</div>' +
+    '</div>';
+}
+
+function slotHTML(i) {
+  var s = V().slots[i], g = Math.floor(i / 5) + 1, k = i % 5 + 1;
+  var common = ' data-i="' + i + '"' + (editing ? ' data-drag tabindex="0" role="button"' : '');
+  var cls = 'slot' + (swapFrom === i ? ' swapfrom' : '');
+  if (!hasContent(s)) {
+    return '<div class="' + cls + ' empty"' + common + ' aria-label="' + g + '파티 ' + k + '번 빈 자리">' +
+      (editing ? '<span class="nm">빈 자리</span><span class="sp">눌러서 입력</span>' : '<span class="nm" aria-hidden="true">—</span>') + '</div>';
+  }
+  var a = s.a, b = isSet(s.b) ? s.b : null, tbd = !s.n.trim();
+  var f1 = candFill(a) || 'var(--line)', k1 = isSet(a) ? candInk(a) : 'var(--ink)';
+  var style = '--fill:' + f1 + ';--sink:' + k1;
+  if (a.c === 'priest' && !b && !tbd) cls += ' priest';
+  if (tbd) cls += ' tbd';
+  var sub;
+  if (b) {
+    cls += ' pair';
+    var f2 = candFill(b), k2 = candInk(b);
+    var pi = (a.c && b.c) ? inkForPair(CL[a.c].c, CL[b.c].c) : 'var(--ink)';
+    style += ';--fill2:' + f2 + ';--sink2:' + k2 + ';--pairink:' + pi;
+    sub = '<span class="sp"><span class="h1">(' + esc(candLabel(a, true) || '?') + ')</span><span class="or">or</span><span class="h2">(' + esc(candLabel(b, true)) + ')</span></span>';
+  } else {
+    var l = candLabel(a, false);
+    sub = l ? '<span class="sp">(' + esc(l) + ')</span>' : '';
+  }
+  return '<div class="' + cls + '"' + common + ' style="' + style + '" aria-label="' + g + '파티 ' + k + '번: ' + esc(slotName(s) + ' ' + slotSub(s)) + '">' +
+    '<span class="nm">' + esc(slotName(s)) + '</span>' + sub + '</div>';
+}
+
+function renderBoard() {
+  var groups = cur / 5, html = '';
+  for (var g = 0; g < groups; g++) {
+    var filled = 0;
+    for (var k = 0; k < 5; k++) if (hasContent(V().slots[g * 5 + k])) filled++;
+    html += '<section class="group" aria-label="' + (g + 1) + '파티"><h3 class="glabel"><b>' + (g + 1) + '파티</b><span>' + filled + '/5</span></h3>';
+    for (k = 0; k < 5; k++) html += slotHTML(g * 5 + k);
+    html += '</section>';
+  }
+  var b = $('board');
+  b.style.setProperty('--cols', Math.min(groups, 4));
+  b.innerHTML = html;
+  app.classList.toggle('editing', editing);
+}
+
+function renderTabs() {
+  $('tabs').innerHTML = SIZES.map(function (n) {
+    var filled = state.rosters[n].slots.filter(hasContent).length;
+    var on = n === cur;
+    return '<button type="button" role="tab" class="tab" id="tab' + n + '" data-act="tab" data-n="' + n + '" aria-selected="' + on + '" aria-controls="board" tabindex="' + (on ? 0 : -1) + '">' +
+      '<b>' + n + '인</b><span>' + (filled ? filled + ' / ' + n + '명' : '비어 있음') + '</span></button>';
+  }).join('');
+}
+function switchTab(n) {
+  if (SIZES.indexOf(n) < 0 || n === cur) return;
+  cur = n; sheetIdx = null; swapFrom = null; confirmKind = null; nameHistArmed = false;
+  try { history.replaceState(null, '', '#r' + n); } catch (e) { location.hash = 'r' + n; }
+  renderSheet(); syncInfoInputs(true);
+  renderTabs(); renderHeader(); renderBoard(); renderSummary(); renderToolbar(); renderPalette();
+}
+window.addEventListener('hashchange', function () { var n = tabFromHash(); if (n) switchTab(n); });
+
+function renderSummary() {
+  var vs = visibleSlots(V()), rc = roleCounts(V()), total = cur;
+  var seg = function (n, color) { return n ? '<span style="width:' + (n / total * 100) + '%;background:' + color + '"></span>' : ''; };
+  var rows = CLASSES.map(function (C) {
+    var mine = vs.filter(function (s) { return s.a.c === C.k; });
+    var parts = C.specs.map(function (sp) { var n = mine.filter(function (s) { return s.a.s === sp[0]; }).length; return n ? sp[1] + ' ' + n : ''; }).filter(Boolean);
+    var un = mine.filter(function (s) { return !s.a.s; }).length;
+    if (un) parts.push('미정 ' + un);
+    return '<tr class="' + (mine.length ? '' : 'zero') + '"><td><span class="sw" style="--fill:' + C.c + '"></span>' + C.n + '</td><td class="n">' + mine.length + '</td><td class="d">' + esc(parts.join(' · ')) + '</td></tr>';
+  }).join('');
+  var groups = cur / 5;
+  var raid = BUFFS_RAID.map(function (b) {
+    var n = covered(vs, b.p);
+    var by = b.p.map(function (p) { return CL[p[0]].n + (p[1] ? ' ' + specName({ c: p[0], s: p[1] }) : ''); }).join(' · ');
+    return '<div class="buff ' + (n ? 'ok' : 'no') + '"><span class="mk" aria-hidden="true">' + (n ? '✓' : '✕') + '</span><span>' + esc(b.n) + ' <span class="by">' + esc(by) + (b.tip ? ' — ' + esc(b.tip) : '') + '</span></span><span class="cnt">' + (n ? n + '명' : '없음') + '</span></div>';
+  }).join('');
+  var party = BUFFS_PARTY.map(function (b) {
+    var on = [], cnt = 0;
+    for (var g = 0; g < groups; g++) { var has = covered(V().slots.slice(g * 5, g * 5 + 5), b.p) > 0; on.push(has); if (has) cnt++; }
+    var by = b.p.map(function (p) { return CL[p[0]].n + (p[1] ? ' ' + specName({ c: p[0], s: p[1] }) : ''); }).join(' · ');
+    return '<div class="buff ' + (cnt ? 'ok' : 'no') + '"><span class="mk" aria-hidden="true">' + (cnt ? '✓' : '✕') + '</span><span>' + esc(b.n) + ' <span class="by">' + esc(by) + '</span></span>' +
+      '<span class="pd" aria-label="' + groups + '개 파티 중 ' + cnt + '개">' + on.map(function (x, i) { return '<i class="' + (x ? 'on' : '') + '">' + (i + 1) + '</i>'; }).join('') + '</span></div>';
+  }).join('');
+  var cl = CLEANSE.map(function (b) {
+    var n = covered(vs, b.p);
+    var by = b.p.map(function (p) { return CL[p[0]].n; }).join(' · ');
+    return '<div class="buff ' + (n ? 'ok' : 'no') + '"><span class="mk" aria-hidden="true">' + (n ? '✓' : '✕') + '</span><span>' + esc(b.n) + ' <span class="by">' + esc(by) + '</span></span><span class="cnt">' + (n ? n + '명' : '없음') + '</span></div>';
+  }).join('');
+  $('summary').innerHTML =
+    '<div class="card"><h2>직업 구성</h2>' +
+      '<div class="rolebar" aria-hidden="true">' + seg(rc.tank, 'var(--tank)') + seg(rc.heal, 'var(--heal)') + seg(rc.dps, 'var(--dps)') + '</div>' +
+      '<p class="rolelegend"><span><i class="dot" style="background:var(--tank)"></i>탱커 <b>' + rc.tank + '</b></span><span><i class="dot" style="background:var(--heal)"></i>힐러 <b>' + rc.heal + '</b></span>' +
+      '<span><i class="dot" style="background:var(--dps)"></i>근접 <b>' + rc.melee + '</b> · 원거리 <b>' + rc.ranged + '</b>' + (rc.dps - rc.melee - rc.ranged ? ' · 딜러(미정) <b>' + (rc.dps - rc.melee - rc.ranged) + '</b>' : '') + '</span>' +
+      '<span>미정 <b>' + rc.tbd + '</b> · 빈칸 <b>' + rc.open + '</b></span></p>' +
+      '<table class="cls-table"><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="card buffs"><h2>버프·해제 점검</h2>' +
+      '<p class="buff-note">포에버 베타 노트를 정리한 커뮤니티 가이드 기준입니다. 공대가 열린 뒤 바뀔 수 있어요.</p>' +
+      '<h3>공대 전체 (한 명이면 충분)</h3>' + raid +
+      '<h3>파티 단위 — 파티마다 필요 (번호 = 파티)</h3>' + party +
+      '<h3>해제</h3>' + cl + '</div>';
+}
+
+function renderFooter() {
+  var t = fmtTime(pub.updatedAt);
+  var left = t ? '마지막 게시 ' + t : '아직 게시한 적 없는 예시 편성';
+  var right;
+  if (editing) right = localMode ? '편집한 내용은 [JSON 내보내기]로 GitHub의 roster.json에 올려야 다른 사람에게 보입니다.' : '편집 중인 내용은 [게시하기]를 눌러야 다른 사람에게 보입니다.';
+  else right = '';
+  $('ft').innerHTML = '<span>' + esc(left) + '</span><span>' + esc(right) +
+    (localMode && !editing && !staticLoadFailed ? '<button type="button" class="linkbtn" data-act="local-edit">편성 수정 (공대장용)</button>' : '') + '</span>';
+}
+
+function renderBanner() {
+  var h = '';
+  if (restoreDraft && !editing) {
+    h = '<div class="banner" role="status"><span>게시하지 않은 편집 내용이 이 탭에 남아 있어요.</span>' +
+      '<button class="btn primary" type="button" data-act="restore">이어서 편집</button><button class="btn ghost" type="button" data-act="drop-draft">버리기</button></div>';
+  }
+  $('banner').innerHTML = h;
+}
+
+function renderChrome() {
+  var c = $('chrome');
+  if (!editing) { c.innerHTML = ''; return; }
+  if (!$('tb')) {
+    c.innerHTML = '<div class="editbar" id="tb" role="toolbar" aria-label="편성 편집"></div>' +
+      '<div class="infoedit">' +
+        '<div class="field"><label for="inTitle">공대 이름</label><input id="inTitle" type="text" maxlength="60" placeholder="예: 화요일 검은날개" autocomplete="off"></div>' +
+        '<div class="field"><label for="inWhen">일시</label><input id="inWhen" type="text" maxlength="60" placeholder="예: 12월 3일 (화) 21:00" autocomplete="off"></div>' +
+        '<div class="field"><label for="inNote">메모</label><input id="inNote" type="text" maxlength="400" placeholder="예: 20:50까지 오그리마 집결, 영약 지참" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="palette" id="pal"></div>';
+    syncInfoInputs(true);
+  }
+  renderToolbar();
+  renderPalette();
+}
+function syncInfoInputs(force) {
+  [['inTitle', 'title'], ['inWhen', 'when'], ['inNote', 'note']].forEach(function (p) {
+    var el = $(p[0]); if (!el) return;
+    if (force || document.activeElement !== el) el.value = V().info[p[1]];
+  });
+}
+function renderToolbar() {
+  var tb = $('tb'); if (!tb) return;
+  var dirty = !same(state, pub);
+  var h = '<span class="editing-tab">' + cur + '인 편성 편집 중</span>' +
+    '<button class="btn" type="button" data-act="undo" ' + (hist.length ? '' : 'disabled') + ' title="실행 취소 (Ctrl+Z)">' + ICON.undo + '실행 취소</button>' +
+    '<button class="btn" type="button" data-act="redo" ' + (redoStack.length ? '' : 'disabled') + ' title="다시 실행 (Ctrl+Shift+Z)">' + ICON.redo + '<span class="sr">다시 실행</span></button>';
+  if (confirmKind === 'reset') {
+    h += '<span class="confirm">' + cur + '인 편성의 모든 칸과 공대 정보를 비울까요? (게시 전에는 실행 취소로 되돌릴 수 있어요)<button class="btn danger" type="button" data-act="reset-yes">전부 비우기</button><button class="btn ghost" type="button" data-act="confirm-no">취소</button></span>';
+  } else {
+    h += '<button class="btn danger" type="button" data-act="reset" title="이 인원 탭의 모든 칸과 공대 정보를 비웁니다">' + ICON.trash + '전체 초기화</button>';
+  }
+  h += '<span class="grow"></span>';
+  if (confirmKind === 'exit') {
+    h += '<span class="confirm">게시하지 않은 변경을 버릴까요?<button class="btn danger" type="button" data-act="exit-yes">버리고 끝내기</button><button class="btn ghost" type="button" data-act="confirm-no">계속 편집</button></span>';
+  } else {
+    h += '<span class="dirty' + (dirty ? '' : ' clean') + '">' + (dirty ? '게시하지 않은 변경 있음' : '변경 없음') + '</span>' +
+      '<button class="btn ghost" type="button" data-act="exit">편집 끝내기</button>' +
+      '<button class="btn primary" type="button" data-act="publish" ' + (dirty && !publishing ? '' : 'disabled') + '>' + (localMode ? 'JSON 내보내기' : publishing ? '게시 중…' : '게시하기') + '</button>';
+  }
+  tb.innerHTML = h;
+}
+function renderPalette() {
+  var p = $('pal'); if (!p) return;
+  var hint;
+  if (swapFrom !== null) hint = '<p class="pal-hint on">' + (Math.floor(swapFrom / 5) + 1) + '파티 ' + (swapFrom % 5 + 1) + '번 칸과 바꿀 칸을 누르세요. <button class="btn ghost" type="button" data-act="swap-cancel">취소</button></p>';
+  else if (armed) hint = '<p class="pal-hint on">[' + esc(armedLabel()) + '] 선택됨 — 칸을 누르면 바로 들어갑니다. 이름은 그대로 둡니다. <button class="btn ghost" type="button" data-act="disarm">선택 해제</button></p>';
+  else hint = '<p class="pal-hint">특성을 누른 뒤 칸을 누르면 바로 들어갑니다(끌어 놓아도 됩니다). 칸을 누르면 이름·후보를 입력하고, 칸끼리 끌면 자리가 바뀝니다.</p>';
+  var rows = CLASSES.map(function (C) {
+    var st = '--fill:' + C.c + ';--sink:' + C.ink;
+    return '<div class="pal-c"><button type="button" class="chip cls" data-drag data-act="arm" data-c="' + C.k + '" data-s="" style="' + st + '" aria-pressed="' + isArmed(C.k, '') + '">' + C.n + '</button>' +
+      C.specs.map(function (sp) {
+        return '<button type="button" class="chip" data-drag data-act="arm" data-c="' + C.k + '" data-s="' + sp[0] + '" style="' + st + '" aria-pressed="' + isArmed(C.k, sp[0]) + '">' + sp[1] + '</button>';
+      }).join('') + '</div>';
+  }).join('');
+  rows += '<div class="pal-c">' + ROLE_ONLY.map(function (r) {
+    return '<button type="button" class="chip role" data-drag data-act="arm" data-r="' + r[0] + '" style="--fill:' + ROLE_VAR[r[0]] + '" aria-pressed="' + (!!armed && armed.r === r[0]) + '">' + r[1] + '(직업 미정)</button>';
+  }).join('') + ROLE_PAIRS.map(function (p) {
+    var pr = p.join(',');
+    return '<button type="button" class="chip rpair" data-drag data-act="arm" data-pr="' + pr + '" style="--fill:' + ROLE_VAR[p[0]] + ';--fill2:' + ROLE_VAR[p[1]] + '" aria-pressed="' + (!!armed && armed.pr === pr) + '">' + pairLabel(pr) + '</button>';
+  }).join('') + '</div>';
+  p.innerHTML = hint + '<div class="pal-rows">' + rows + '</div>';
+}
+function isArmed(c, s) { return !!armed && armed.c === c && (armed.s || '') === s; }
+function armedLabel() { if (armed.pr) return pairLabel(armed.pr); return armed.r ? ROLE_LABEL[armed.r] : CL[armed.c].n + (armed.s ? ' ' + specName(armed) : ''); }
+
+function renderSheet() {
+  var root = $('sheetRoot');
+  if (sheetIdx === null) { root.innerHTML = ''; return; }
+  var i = sheetIdx, s = V().slots[i];
+  var keepName = document.activeElement && document.activeElement.id === 'edName';
+  var h = '<div class="overlay" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edTitle">' +
+    '<div class="sh-head"><h2 id="edTitle">' + (Math.floor(i / 5) + 1) + '파티 ' + (i % 5 + 1) + '번 칸</h2><div class="sh-nav">' +
+      '<button class="iconbtn" type="button" data-act="prev" aria-label="이전 칸">‹</button><button class="iconbtn" type="button" data-act="next" aria-label="다음 칸">›</button>' +
+      '<button class="iconbtn" type="button" data-act="close" aria-label="닫기">×</button></div></div>' +
+    '<div class="field"><label class="fl" for="edName">캐릭터 이름</label><input id="edName" type="text" maxlength="40" placeholder="비워 두면 직업 이름(예: 법사)으로 보입니다" autocomplete="off"></div>' +
+    '<div class="opt"><span class="lab">직업도 모를 때: 역할 후보 묶음</span>' + ROLE_PAIRS.map(function (p) {
+      var on = s.a.r === p[0] && !!s.b && s.b.r === p[1];
+      return '<button type="button" class="ob rpair" data-act="rpair" data-pr="' + p.join(',') + '" style="--fill:' + ROLE_VAR[p[0]] + ';--fill2:' + ROLE_VAR[p[1]] + ';--sink:var(--on-role)" aria-pressed="' + on + '">' + pairLabel(p.join(',')) + '</button>';
+    }).join('') + '</div>' +
+    candHTML('a', s.a, isSet(s.b) ? '후보 1' : '직업·특성') +
+    (isSet(s.b) || s.b ? candHTML('b', s.b || {}, '후보 2 (or)') + '<div><button class="btn ghost" type="button" data-act="drop-b">후보 2 지우기</button></div>'
+      : '<div><button class="btn" type="button" data-act="add-b">+ 다른 후보 추가 (or)</button></div>') +
+    '<div class="sh-foot"><button class="btn" type="button" data-act="swap">자리 바꾸기</button><button class="btn danger" type="button" data-act="clear">칸 비우기</button><span class="grow"></span><button class="btn primary" type="button" data-act="close">완료</button></div>' +
+    '</div></div>';
+  root.innerHTML = h;
+  var inp = $('edName'); inp.value = s.n;
+  if (keepName) inp.focus();
+}
+function candHTML(key, x, title) {
+  var h = '<fieldset><legend>' + title + '</legend><div class="opt"><span class="lab">직업</span>';
+  h += CLASSES.map(function (C) {
+    return '<button type="button" class="ob" data-act="cls" data-k="' + key + '" data-c="' + C.k + '" style="--fill:' + C.c + ';--sink:' + C.ink + '" aria-pressed="' + (x.c === C.k) + '">' + C.n + '</button>';
+  }).join('');
+  h += '</div>';
+  if (x.c) {
+    h += '<div class="opt"><span class="lab">특성</span>' + CL[x.c].specs.map(function (sp) {
+      return '<button type="button" class="ob" data-act="spec" data-k="' + key + '" data-s="' + sp[0] + '" style="--fill:' + CL[x.c].c + ';--sink:' + CL[x.c].ink + '" aria-pressed="' + (x.s === sp[0]) + '">' + sp[1] + ' <small>' + ROLE_LABEL[sp[2]] + '</small></button>';
+    }).join('') + '<button type="button" class="ob plain" data-act="spec" data-k="' + key + '" data-s="" aria-pressed="' + (!x.s) + '">전문화 미정</button></div>';
+  }
+  h += '<div class="opt"><span class="lab">직업을 아직 모르면 역할만</span>' + ROLE_ONLY.map(function (r) {
+    return '<button type="button" class="ob" data-act="role" data-k="' + key + '" data-r="' + r[0] + '" style="--fill:' + ROLE_VAR[r[0]] + ';--sink:var(--on-role)" aria-pressed="' + (x.r === r[0]) + '">' + r[1] + '</button>';
+  }).join('') + '</div></fieldset>';
+  return h;
+}
+
+function render() {
+  renderTabs(); renderHeader(); renderBanner(); renderChrome(); renderBoard(); renderSummary(); renderFooter();
+}
+
+/* ---------- 변경·실행 취소 ---------- */
+/* 실행 취소 기록은 어느 탭에서 바꿨는지도 함께 남겨, 되돌릴 때 그 탭으로 옮겨 보여 준다 */
+function snap() { return JSON.stringify({ t: cur, s: state }); }
+function goTab(t) {
+  if (t === cur || SIZES.indexOf(t) < 0) return;
+  cur = t; sheetIdx = null; swapFrom = null; confirmKind = null;
+  try { history.replaceState(null, '', '#r' + t); } catch (e) {}
+  renderSheet(); renderPalette();
+}
+function pushHist() { hist.push(snap()); if (hist.length > 100) hist.shift(); redoStack.length = 0; }
+function mutate(fn) { pushHist(); fn(state); changed(); }
+function changed() { confirmKind = confirmKind === 'reset' ? null : confirmKind; saveDraft(); renderTabs(); renderHeader(); renderBoard(); renderSummary(); renderToolbar(); if (sheetIdx !== null) renderSheet(); }
+function undo() { if (!hist.length) return; var h = JSON.parse(hist.pop()); goTab(h.t); redoStack.push(snap()); state = h.s; afterJump(); }
+function redo() { if (!redoStack.length) return; var h = JSON.parse(redoStack.pop()); goTab(h.t); hist.push(snap()); state = h.s; afterJump(); }
+function afterJump() { ['inTitle', 'inWhen', 'inNote'].forEach(function (id) { var el = $(id); if (el) delete el.dataset.armed; }); saveDraft(); syncInfoInputs(true); renderTabs(); renderHeader(); renderBoard(); renderSummary(); renderToolbar(); if (sheetIdx !== null) renderSheet(); nameHistArmed = false; }
+
+var DKEY = 'rc-draft-v1';
+function saveDraft(extra) {
+  if (!editing) return;
+  try { sessionStorage.setItem(DKEY, JSON.stringify(Object.assign({ state: compact(state) }, extra || {}))); } catch (e) {}
+}
+function readDraft() { try { return JSON.parse(sessionStorage.getItem(DKEY) || 'null'); } catch (e) { return null; } }
+function clearDraft() { try { sessionStorage.removeItem(DKEY); } catch (e) {} }
+
+function enterEdit(fromState) {
+  editing = true; hist = []; redoStack = []; confirmKind = null;
+  state = fromState ? normalize(fromState) : clone(pub);
+  restoreDraft = null;
+  render(); saveDraft();
+}
+function exitEdit() {
+  editing = false; state = clone(pub); armed = null; swapFrom = null; sheetIdx = null; confirmKind = null;
+  clearDraft(); renderSheet(); render();
+}
+
+/* ---------- 칸 조작 ---------- */
+function applyArmed(i, a) {
+  mutate(function (st) {
+    var s = V(st).slots[i];
+    if (a.pr) { var p = a.pr.split(','); s.a = { r: p[0] }; s.b = { r: p[1] }; return; }
+    s.a = a.r ? { r: a.r } : (a.s ? { c: a.c, s: a.s } : { c: a.c });
+    s.b = null; // 하나짜리 칩은 칸을 통째로 바꾼다 (or 후보가 남지 않게)
+  });
+}
+function swap(i, j) { if (i === j) return; mutate(function (st) { var sl = V(st).slots, t = sl[i]; sl[i] = sl[j]; sl[j] = t; }); }
+function openSheet(i) {
+  sheetIdx = i; nameHistArmed = false; renderSheet();
+  if (window.matchMedia && matchMedia('(pointer: fine)').matches) { var inp = $('edName'); if (inp) { inp.focus(); inp.select(); } }
+}
+function closeSheet() { var i = sheetIdx; sheetIdx = null; renderSheet(); var el = document.querySelector('.slot[data-i="' + i + '"]'); if (el) el.focus(); }
+
+function onSlotActivate(i) {
+  if (!editing) return;
+  if (armed) { applyArmed(i, armed); return; }
+  if (swapFrom !== null) { var f = swapFrom; swapFrom = null; swap(f, i); renderPalette(); return; }
+  openSheet(i);
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click', function (e) {
+  if (suppressClick) { suppressClick = false; return; }
+  var t = e.target;
+  if (t.closest('#btnImg')) { copyImage(); return; }
+  if (t.closest('#btnText')) { copyText(); return; }
+  if (t.closest('#btnEdit')) { enterEdit(); return; }
+  var slot = t.closest('#board .slot');
+  if (slot) { onSlotActivate(+slot.dataset.i); return; }
+  var b = t.closest('[data-act]'); if (!b) return;
+  var act = b.dataset.act;
+  if (act === 'sheet-bg') { if (t === b) closeSheet(); return; }
+  var s = sheetIdx !== null ? V().slots[sheetIdx] : null;
+  switch (act) {
+    case 'tab': switchTab(+b.dataset.n); break;
+    case 'undo': undo(); break;
+    case 'redo': redo(); break;
+    case 'reset': confirmKind = 'reset'; renderToolbar(); break;
+    case 'reset-yes': confirmKind = null; mutate(function (st) { st.rosters[cur] = normRoster(null, cur); }); syncInfoInputs(true); break;
+    case 'confirm-no': confirmKind = null; renderToolbar(); break;
+    case 'exit': if (same(state, pub)) exitEdit(); else { confirmKind = 'exit'; renderToolbar(); } break;
+    case 'exit-yes': exitEdit(); break;
+    case 'publish': doPublish(); break;
+    case 'local-edit': canEdit = true; enterEdit(); break;
+    case 'restore': if (restoreDraft) { if (localMode) canEdit = true; enterEdit(restoreDraft.state); } break;
+    case 'drop-draft': restoreDraft = null; clearDraft(); renderBanner(); break;
+    case 'arm':
+      var na = b.dataset.pr ? { pr: b.dataset.pr } : b.dataset.r ? { r: b.dataset.r } : { c: b.dataset.c, s: b.dataset.s || '' };
+      var sameArm = armed && (na.pr ? armed.pr === na.pr : na.r ? armed.r === na.r : armed.c === na.c && (armed.s || '') === na.s);
+      armed = sameArm ? null : na; swapFrom = null; renderPalette(); break;
+    case 'disarm': armed = null; renderPalette(); break;
+    case 'swap-cancel': swapFrom = null; renderPalette(); renderBoard(); break;
+    case 'close': closeSheet(); break;
+    case 'prev': case 'next':
+      var ni = sheetIdx + (act === 'next' ? 1 : -1);
+      if (ni >= 0 && ni < cur) { sheetIdx = ni; nameHistArmed = false; renderSheet(); }
+      break;
+    case 'cls': mutate(function (st) { var sl = V(st).slots, x = sl[sheetIdx][b.dataset.k] || {}; sl[sheetIdx][b.dataset.k] = x.c === b.dataset.c ? x : { c: b.dataset.c }; }); break;
+    case 'spec': mutate(function (st) { var x = V(st).slots[sheetIdx][b.dataset.k]; if (b.dataset.s) x.s = b.dataset.s; else delete x.s; }); break;
+    case 'rpair': mutate(function (st) { var p = b.dataset.pr.split(','), x = V(st).slots[sheetIdx]; x.a = { r: p[0] }; x.b = { r: p[1] }; }); break;
+    case 'role': mutate(function (st) { V(st).slots[sheetIdx][b.dataset.k] = { r: b.dataset.r }; }); break;
+    case 'add-b': s.b = {}; renderSheet(); break;
+    case 'drop-b': mutate(function (st) { V(st).slots[sheetIdx].b = null; }); break;
+    case 'clear': mutate(function (st) { V(st).slots[sheetIdx] = blankSlot(); }); break;
+    case 'swap': swapFrom = sheetIdx; armed = null; sheetIdx = null; renderSheet(); renderPalette(); renderBoard(); toast('바꿀 칸을 누르세요.'); break;
+  }
+});
+
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (t.id === 'edName' && sheetIdx !== null) {
+    if (!nameHistArmed) { pushHist(); nameHistArmed = true; }
+    V().slots[sheetIdx].n = t.value;
+    saveDraft(); renderTabs(); renderHeader(); renderBoard(); renderSummary(); renderToolbar();
+    return;
+  }
+  var map = { inTitle: 'title', inWhen: 'when', inNote: 'note' };
+  if (map[t.id]) {
+    if (t.dataset.armed !== '1') { pushHist(); t.dataset.armed = '1'; }
+    V().info[map[t.id]] = t.value;
+    saveDraft(); renderHeader(); renderToolbar();
+  }
+});
+document.addEventListener('focusout', function (e) { if (e.target && e.target.dataset) delete e.target.dataset.armed; if (e.target && e.target.id === 'edName') nameHistArmed = false; });
+
+document.addEventListener('keydown', function (e) {
+  var tag = (e.target.tagName || '').toLowerCase();
+  var typing = tag === 'input' || tag === 'textarea';
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.getAttribute && e.target.getAttribute('role') === 'tab') {
+    var ix = SIZES.indexOf(cur) + (e.key === 'ArrowRight' ? 1 : -1);
+    if (ix >= 0 && ix < SIZES.length) { switchTab(SIZES[ix]); $('tab' + cur).focus(); }
+    e.preventDefault(); return;
+  }
+  if (e.key === 'Escape') {
+    if ($('modalRoot').firstChild) { closeModal(); return; }
+    if (sheetIdx !== null) { closeSheet(); return; }
+    if (armed || swapFrom !== null) { armed = null; swapFrom = null; renderPalette(); renderBoard(); return; }
+  }
+  if (e.key === 'Enter' && e.target.id === 'edName' && !e.isComposing && e.keyCode !== 229) { closeSheet(); return; }
+  if (!editing || typing) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('slot')) { e.preventDefault(); onSlotActivate(+e.target.dataset.i); }
+    return;
+  }
+  var mod = e.ctrlKey || e.metaKey;
+  if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('slot')) { e.preventDefault(); onSlotActivate(+e.target.dataset.i); }
+});
+
+/* 마우스·펜 끌어 놓기 (터치는 눌러서 고르기·자리 바꾸기로) */
+var drag = null;
+document.addEventListener('pointerdown', function (e) {
+  if (drag) endDrag(false);
+  if (!editing || e.pointerType === 'touch' || e.button !== 0) return;
+  var el = e.target.closest('[data-drag]'); if (!el) return;
+  drag = { el: el, x: e.clientX, y: e.clientY, on: false, over: null };
+});
+document.addEventListener('pointermove', function (e) {
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.on = true;
+    var r = drag.el.getBoundingClientRect();
+    var gh = drag.el.cloneNode(true);
+    gh.removeAttribute('data-drag'); gh.classList.add('ghost'); gh.classList.remove('drop', 'swapfrom');
+    gh.style.width = r.width + 'px'; gh.style.height = r.height + 'px';
+    drag.dx = drag.x - r.left; drag.dy = drag.y - r.top; drag.ghost = gh;
+    document.body.appendChild(gh);
+    if (drag.el.classList.contains('slot')) drag.el.classList.add('dragging');
+    document.body.classList.add('is-dragging');
+  }
+  drag.ghost.style.transform = 'translate(' + (e.clientX - drag.dx) + 'px,' + (e.clientY - drag.dy) + 'px)';
+  var hit = document.elementFromPoint(e.clientX, e.clientY);
+  var tgt = hit && hit.closest('#board .slot');
+  if (tgt === drag.el) tgt = null;
+  if (tgt !== drag.over) { if (drag.over) drag.over.classList.remove('drop'); drag.over = tgt; if (tgt) tgt.classList.add('drop'); }
+  e.preventDefault();
+});
+function endDrag(commit) {
+  var d = drag; drag = null;
+  if (!d || !d.on) return;
+  d.ghost.remove(); d.el.classList.remove('dragging'); document.body.classList.remove('is-dragging');
+  if (d.over) d.over.classList.remove('drop');
+  suppressClick = true; setTimeout(function () { suppressClick = false; }, 0);
+  if (!commit || !d.over) return;
+  var ti = +d.over.dataset.i;
+  if (d.el.dataset.i != null) swap(+d.el.dataset.i, ti);
+  else applyArmed(ti, d.el.dataset.pr ? { pr: d.el.dataset.pr } : d.el.dataset.r ? { r: d.el.dataset.r } : { c: d.el.dataset.c, s: d.el.dataset.s });
+}
+document.addEventListener('pointerup', function () { endDrag(true); });
+document.addEventListener('pointercancel', function () { endDrag(false); });
+window.addEventListener('blur', function () { endDrag(false); });
+
+/* ---------- 텍스트 복사 ---------- */
+function rosterText(st) {
+  var lines = [];
+  var inf = st.info;
+  var head = (inf.title.trim() ? '【' + inf.title.trim() + '】' : '【' + st.size + '인 파티 편성】') + (inf.when.trim() ? ' ' + inf.when.trim() : '');
+  lines.push(head);
+  var rc = roleCounts(st);
+  lines.push(st.size + '인 · 탱커 ' + rc.tank + ' · 딜러 ' + rc.dps + ' · 힐러 ' + rc.heal + ((rc.tbd + rc.open) ? ' · 미정/빈칸 ' + (rc.tbd + rc.open) : ''));
+  for (var g = 0; g < st.size / 5; g++) {
+    var items = st.slots.slice(g * 5, g * 5 + 5).map(function (s) { return hasContent(s) ? slotName(s) + slotSub(s) : '(빈 자리)'; });
+    lines.push((g + 1) + '파티: ' + items.join(', '));
+  }
+  if (inf.note.trim()) lines.push('메모: ' + inf.note.trim());
+  return lines.join('\n');
+}
+function copyText() {
+  var txt = rosterText(V());
+  var p;
+  try { p = navigator.clipboard.writeText(txt); } catch (e) { p = Promise.reject(e); }
+  p.then(function () { toast('텍스트 편성표를 복사했어요.'); }, function () {
+    openModal('텍스트 편성표', '<textarea class="modal-text" id="mText" readonly></textarea><p class="sub">자동 복사가 막혀 있어요. 위 내용이 선택돼 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 복사하세요.</p>');
+    var ta = $('mText'); ta.value = txt; ta.focus(); ta.select();
+  });
+}
+
+/* ---------- 이미지 ---------- */
+function wrapLines(ctx, text, maxW) {
+  var tokens = text.split(/(\s+)/).filter(function (t) { return t.length; });
+  var lines = [], cur = '';
+  tokens.forEach(function (tok) {
+    if (/^\s+$/.test(tok)) { if (cur) cur += ' '; return; }
+    if (ctx.measureText(cur + tok).width <= maxW) { cur += tok; return; }
+    if (cur.trim()) { lines.push(cur.trim()); cur = ''; }
+    for (var i = 0; i < tok.length; i++) {
+      if (cur && ctx.measureText(cur + tok[i]).width > maxW) { lines.push(cur); cur = ''; }
+      cur += tok[i];
+    }
+  });
+  if (cur.trim()) lines.push(cur.trim());
+  return lines;
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+var FB = '"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+var FM = '"IBM Plex Mono",Consolas,monospace';
+var FD = '"Black Han Sans","IBM Plex Sans KR","Malgun Gothic",sans-serif';
+function makePNG(st) {
+  var fonts = document.fonts ? Promise.all([
+    document.fonts.load('700 17px "IBM Plex Sans KR"', '가'), document.fonts.load('500 13px "IBM Plex Sans KR"', '가'),
+    document.fonts.load('32px "Black Han Sans"', '가'), document.fonts.load('600 12px "IBM Plex Mono"', 'A')
+  ]).catch(function () {}) : Promise.resolve();
+  return fonts.then(function () {
+    var BG = '#11151b', PANEL = '#1a2029', INK = '#e8ecf1', MUTED = '#9aa4b1', LINE = '#2c3542';
+    var groups = st.size / 5, cols = Math.min(groups, 4), rows = Math.ceil(groups / cols);
+    var P = 28, CW = 196, CG = 12, CH = 62, SG = 6, LH = 30, RG = 16, HH = 112, FH = 26;
+    var W = P * 2 + cols * CW + (cols - 1) * CG;
+    var H = P + HH + rows * (LH + 5 * CH + 4 * SG) + (rows - 1) * RG + FH + P;
+    var S = 2, cv = document.createElement('canvas');
+    cv.width = W * S; cv.height = H * S;
+    var ctx = cv.getContext('2d'); ctx.scale(S, S);
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'alphabetic';
+    // header
+    ctx.fillStyle = MUTED; ctx.font = '600 12px ' + FM; ctx.fillText('RAID ROSTER · ' + st.size + ' PLAYERS', P, P + 12);
+    ctx.fillStyle = INK; ctx.font = '34px ' + FD; ctx.fillText(st.size + '인 파티 편성', P, P + 52);
+    var inf = st.info, line = [inf.title.trim(), inf.when.trim()].filter(Boolean).join('  ·  ');
+    ctx.font = '500 14px ' + FB; ctx.fillStyle = MUTED;
+    var rc = roleCounts(st);
+    var boxes = [['탱커', rc.tank, ROLE_HEX.tank], ['딜러', rc.dps, ROLE_HEX.dps], ['힐러', rc.heal, ROLE_HEX.heal]];
+    var BW = 64, bx = W - P - boxes.length * BW;
+    var infoMax = bx - P - 16;
+    if (line) { ctx.fillStyle = INK; ctx.font = '600 15px ' + FB; ctx.fillText(fit(ctx, line, infoMax), P, P + 80); }
+    if (inf.note.trim()) { ctx.fillStyle = MUTED; ctx.font = '500 13px ' + FB; ctx.fillText(fit(ctx, inf.note.trim().replace(/\s+/g, ' '), infoMax), P, P + (line ? 100 : 80)); }
+    rr(ctx, bx, P, boxes.length * BW, 60, 10); ctx.fillStyle = PANEL; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.stroke();
+    boxes.forEach(function (b, i) {
+      var cx = bx + i * BW + BW / 2;
+      if (i) { ctx.beginPath(); ctx.moveTo(bx + i * BW + .5, P + 10); ctx.lineTo(bx + i * BW + .5, P + 50); ctx.strokeStyle = LINE; ctx.stroke(); }
+      ctx.textAlign = 'center'; ctx.fillStyle = MUTED; ctx.font = '600 11px ' + FB; ctx.fillText(b[0], cx, P + 20);
+      ctx.fillStyle = b[2]; ctx.font = '600 24px ' + FM; ctx.fillText(String(b[1]), cx, P + 48);
+    });
+    ctx.textAlign = 'left';
+    // groups
+    var top0 = P + HH;
+    for (var g = 0; g < groups; g++) {
+      var col = g % cols, row = Math.floor(g / cols);
+      var x = P + col * (CW + CG), y = top0 + row * (LH + 5 * CH + 4 * SG + RG);
+      ctx.fillStyle = INK; ctx.font = '700 15px ' + FB; ctx.fillText((g + 1) + '파티', x + 2, y + 18);
+      for (var k = 0; k < 5; k++) drawSlot(ctx, x, y + LH + k * (CH + SG), CW, CH, st.slots[g * 5 + k], { PANEL: PANEL, INK: INK, MUTED: MUTED, LINE: LINE });
+    }
+    ctx.fillStyle = MUTED; ctx.font = '500 11px ' + FB;
+    ctx.fillText('WoW 포에버 공대 편성', P, H - P + 4);
+    ctx.textAlign = 'right';
+    var stamp = same(state, pub) ? (pub.updatedAt ? '게시 ' + fmtTime(pub.updatedAt) : '예시 편성') : '게시 전 편집본 · ' + fmtTime(new Date().toISOString());
+    ctx.fillText(stamp, W - P, H - P + 4);
+    return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); });
+  });
+}
+function fit(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  while (text.length > 1 && ctx.measureText(text + '…').width > maxW) text = text.slice(0, -1);
+  return text + '…';
+}
+function drawSlot(ctx, x, y, w, h, s, C) {
+  rr(ctx, x + 1, y + 1, w - 2, h - 2, 8);
+  if (!hasContent(s)) {
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = C.LINE; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.MUTED; ctx.textAlign = 'center'; ctx.font = '500 15px ' + FB; ctx.fillText('—', x + w / 2, y + h / 2 + 5); ctx.textAlign = 'left';
+    return;
+  }
+  var a = s.a, b = isSet(s.b) ? s.b : null, tbd = !s.n.trim();
+  var hexOf = function (c) { return c.c ? CL[c.c].c : c.r ? ROLE_HEX[c.r] : '#3a4452'; };
+  var f1 = hexOf(a), f2 = b ? hexOf(b) : null;
+  var fill1 = tbd ? mix(f1, C.PANEL, 0.26) : f1, fill2 = f2 ? (tbd ? mix(f2, C.PANEL, 0.26) : f2) : null;
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = fill1; ctx.fillRect(x, y, w, h);
+  if (fill2) { ctx.fillStyle = fill2; ctx.fillRect(x + w / 2, y, w / 2, h); }
+  ctx.restore();
+  if (tbd) { rr(ctx, x + 1, y + 1, w - 2, h - 2, 8); ctx.setLineDash([5, 4]); ctx.strokeStyle = b ? C.MUTED : f1; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
+  var nameInk = tbd ? C.MUTED : (b ? inkForPair(f1, f2) : inkFor(f1));
+  var subInk1 = tbd ? C.INK : inkFor(f1), subInk2 = f2 ? (tbd ? C.INK : inkFor(f2)) : null;
+  // name: 17 → 15 → 13px, max 2 lines
+  var name = slotName(s), lines, size;
+  var sizes = [17, 15, 13];
+  for (var i = 0; i < sizes.length; i++) {
+    size = sizes[i]; ctx.font = (tbd ? '600 ' : '700 ') + size + 'px ' + FB;
+    lines = wrapLines(ctx, name, w - 18);
+    if (lines.length <= 2) break;
+  }
+  if (lines.length > 2) { lines = lines.slice(0, 2); lines[1] = fit(ctx, lines[1] + '…', w - 18); }
+  var lh = size * 1.22, subH = 16, block = lines.length * lh + subH;
+  var ty = y + (h - block) / 2 + size * 0.95;
+  ctx.textAlign = 'center'; ctx.fillStyle = nameInk;
+  lines.forEach(function (ln, j) { ctx.fillText(ln, x + w / 2, ty + j * lh); });
+  var sy = ty + (lines.length - 1) * lh + subH + 1;
+  ctx.font = '500 13px ' + FB;
+  if (b) {
+    ctx.fillStyle = subInk1; ctx.fillText('(' + (candLabel(a, true) || '?') + ')', x + w / 4, sy);
+    ctx.fillStyle = subInk2; ctx.fillText('(' + candLabel(b, true) + ')', x + 3 * w / 4, sy);
+    ctx.font = '700 10px ' + FB; var ow = ctx.measureText('or').width + 10;
+    rr(ctx, x + w / 2 - ow / 2, sy - 10, ow, 13, 6); ctx.fillStyle = C.PANEL; ctx.fill();
+    ctx.fillStyle = C.INK; ctx.fillText('or', x + w / 2, sy);
+  } else {
+    var l = candLabel(a, false);
+    if (l) { ctx.fillStyle = subInk1; ctx.fillText('(' + l + ')', x + w / 2, sy); }
+  }
+  ctx.textAlign = 'left';
+}
+var downloadsApi;
+function copyImage() {
+  var blobP = makePNG(V());
+  var p;
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') throw new Error('no clipboard');
+    p = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]);
+  } catch (e) { p = Promise.reject(e); }
+  p.then(function () { toast('편성표 이미지를 복사했어요. 디스코드 등에 붙여 넣으세요.'); }, function () {
+    blobP.then(showImageModal, function () { toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'); });
+  });
+}
+function showImageModal(blob) {
+  var url = URL.createObjectURL(blob);
+  openModal('편성표 이미지', '<img class="modal-img" src="' + url + '" alt="편성표 이미지">' +
+    '<p class="sub">이 화면에서는 자동 복사가 막혀 있어요. 이미지를 우클릭(휴대폰은 길게 눌러) 복사하거나 파일로 저장하세요.</p>' +
+    '<div class="sh-foot"><button class="btn primary" type="button" id="mSave" hidden>PNG 파일로 저장</button><span class="grow"></span><button class="btn" type="button" data-act="modal-close">닫기</button></div>');
+  if (localMode) { // GitHub Pages: 일반 다운로드 링크로 저장
+    var sb = $('mSave'); sb.hidden = false;
+    sb.onclick = function () { var a = document.createElement('a'); a.href = url; a.download = '공대편성-' + cur + '인.png'; document.body.appendChild(a); a.click(); a.remove(); };
+    return;
+  }
+  var dl = window.claude && window.claude.use ? (downloadsApi ? Promise.resolve(downloadsApi) : window.claude.use('downloads')) : Promise.resolve(null);
+  dl.then(function (d) {
+    downloadsApi = d; var btn = $('mSave'); if (!d || !btn) return;
+    btn.hidden = false;
+    btn.onclick = function () {
+      d.save({ filename: '공대편성-' + cur + '인.png', data: blob }).then(function (r) { if (r && r.status === 'saved') toast('PNG 파일을 저장했어요.'); }, function (err) {
+        var c = err && err.code;
+        if (c === 'declined') return;
+        if (c === 'rate_limited') toast('저장 창이 이미 떠 있어요. 잠시 뒤 다시 눌러 주세요.');
+        else if (c === 'host_unavailable') toast('이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.');
+        else { btn.hidden = true; toast('이 화면에서는 파일로 저장할 수 없어요.'); }
+      });
+    };
+  }, function () {});
+}
+function openModal(title, body) {
+  var old = document.querySelector('.modal-img'); if (old) URL.revokeObjectURL(old.src);
+  $('modalRoot').innerHTML = '<div class="overlay" data-act="modal-bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sh-head"><h2 id="mTitle">' + esc(title) + '</h2><button class="iconbtn" type="button" data-act="modal-close" aria-label="닫기">×</button></div>' + body + '</div></div>';
+}
+function closeModal() { var img = document.querySelector('.modal-img'); if (img) URL.revokeObjectURL(img.src); $('modalRoot').innerHTML = ''; }
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act="modal-close"],[data-act="modal-bg"]');
+  if (!b) return;
+  if (b.dataset.act === 'modal-bg' && e.target !== b) return;
+  closeModal();
+});
+
+/* ---------- 토스트 ---------- */
+var toastTimer;
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 3200); }
+
+/* ---------- 게시 ---------- */
+function doPublish() {
+  if (publishing) return;
+  if (localMode) { doExport(); return; }
+  if (!artifactApi) { toast('이 화면에서는 게시할 수 없어요.'); return; }
+  var next = clone(state); next.updatedAt = new Date().toISOString(); next.main = cur;
+  publishing = true; renderToolbar();
+  saveDraft({ savedAt: next.updatedAt });
+  var html = buildDocument(next);
+  var attempt = function (retried) {
+    return artifactApi.publish(html).catch(function (err) {
+      if (!retried && err && (err.code === 'upstream_error' || !err.code)) {
+        return new Promise(function (r) { setTimeout(r, 800 + Math.random() * 1200); }).then(function () { return attempt(true); });
+      }
+      throw err;
+    });
+  };
+  attempt(false).then(function () {
+    toast('게시했어요. 새 버전을 불러옵니다…');
+  }, function (err) {
+    publishing = false; saveDraft();
+    var c = err && err.code;
+    if (c === 'conflict') toast('다른 곳에서 먼저 게시한 버전이 있어 새로 불러옵니다. 내 편집은 다시 불러올 수 있어요.');
+    else if (c === 'not_writer' || c === 'not_granted' || c === 'consent_required' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed') {
+      canEdit = false; toast('이 화면은 보기 전용이라 게시할 수 없어요.'); renderHeader();
+    } else if (c === 'rate_limited') toast('게시가 너무 잦아요. 잠시 뒤 다시 눌러 주세요.');
+    else if (c === 'too_large') toast('편성표가 너무 커서 게시하지 못했어요. 메모를 줄여 주세요.');
+    else toast('게시하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    renderToolbar();
+  });
+}
+
+/* ---------- GitHub Pages(정적) 모드: roster.json을 읽고, 편집은 JSON으로 내보낸다 ---------- */
+var staticLoadFailed = false;
+var REPO_EDIT_URL = 'https://github.com/a-ka1128/wow-forever-raid-comp/edit/main/docs/roster.json';
+function loadStatic(done) {
+  if (!window.fetch || location.protocol === 'file:' || location.protocol === 'data:') { done(); return; }
+  fetch('roster.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) {
+      pub = normalize(d);
+      if (!editing) { state = clone(pub); cur = tabFromHash() || pub.main; render(); }
+    }, function () {
+      // 최신 편성을 못 읽었을 때 내장 데이터로 편집·내보내면 게시된 편성을 덮어쓸 수 있으니 편집을 막는다
+      staticLoadFailed = true;
+      toast('최신 편성(roster.json)을 불러오지 못했어요. 새로고침해 주세요.');
+    })
+    .then(done);
+}
+function doExport() {
+  var next = clone(state); next.updatedAt = new Date().toISOString(); next.main = cur;
+  saveDraft({ savedAt: next.updatedAt }); // 커밋 후 새로고침해 이 시각이 보이면 초안을 지운다
+  var json = JSON.stringify(compact(next), null, 2) + '\n';
+  openModal('편성 JSON 내보내기',
+    '<ol class="steps"><li>[복사]를 누릅니다.</li>' +
+    '<li><a href="' + REPO_EDIT_URL + '" target="_blank" rel="noopener">GitHub의 roster.json 편집 화면</a>을 엽니다. 저장소에 쓰기 권한이 있는 계정으로 로그인해야 합니다.</li>' +
+    '<li>내용을 모두 지우고 붙여 넣은 뒤 [Commit changes]를 누릅니다.</li>' +
+    '<li>1~2분 뒤 이 사이트를 새로고침하면 모두에게 반영됩니다.</li></ol>' +
+    '<textarea class="modal-text" id="mJson" readonly></textarea>' +
+    '<div class="sh-foot"><button class="btn primary" type="button" id="mCopy">복사</button><button class="btn" type="button" id="mDown">파일로 받기</button><span class="grow"></span><button class="btn" type="button" data-act="modal-close">닫기</button></div>');
+  var ta = $('mJson'); ta.value = json;
+  $('mCopy').onclick = function () {
+    var p; try { p = navigator.clipboard.writeText(json); } catch (e) { p = Promise.reject(e); }
+    p.then(function () { toast('JSON을 복사했어요. GitHub 편집 화면에 붙여 넣으세요.'); }, function () { ta.focus(); ta.select(); toast('자동 복사가 막혀 있어요. 선택된 내용을 Ctrl+C로 복사하세요.'); });
+  };
+  $('mDown').onclick = function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = 'roster.json'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+}
+
+/* ---------- 시작 ---------- */
+render();
+(function initCaps() {
+  var cl = window.claude;
+  function done() {
+    capsReady = true;
+    if (canEdit || (localMode && !staticLoadFailed)) {
+      var d = readDraft();
+      if (d && d.savedAt && d.savedAt === pub.updatedAt) { clearDraft(); toast('게시했어요. 링크를 가진 모두가 이 편성을 봅니다.'); }
+      else if (d && d.state && !same(normalize(d.state), pub)) restoreDraft = d;
+      else if (d) clearDraft();
+    }
+    renderHeader(); renderBanner(); renderFooter();
+  }
+  if (!cl || typeof cl.use !== 'function') { localMode = true; canEdit = false; loadStatic(done); return; }
+  Promise.all([cl.use('artifact'), cl.use('user')]).then(function (r) {
+    artifactApi = r[0]; userApi = r[1];
+    return userApi ? userApi.canEdit() : false;
+  }).then(function (ce) { canEdit = !!(artifactApi && ce); }, function () { canEdit = false; }).then(done);
+})();
+})();
+</script>
+</body>
+</html>
