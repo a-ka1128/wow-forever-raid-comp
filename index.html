@@ -360,6 +360,7 @@ var state = clone(pub);
 cur = tabFromHash() || pub.main;
 
 var editing = false, canEdit = false, localMode = false, capsReady = false;
+var sharedMode = false, sharedN = 20, myPub = null; // 공유 링크로 연 남의 편성을 보는 중인지
 var artifactApi = null, userApi = null;
 var hist = [], redoStack = [];
 var sheetIdx = null, armed = null, swapFrom = null, confirmKind = null, publishing = false;
@@ -433,6 +434,7 @@ var ICON = {
   pen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
   undo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4L2 7l3 3"/><path d="M2 7h7.5a4 4 0 010 8H7"/></svg>',
   redo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 4l3 3-3 3"/><path d="M14 7H6.5a4 4 0 000 8H9"/></svg>',
+  link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5"/><path d="M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>',
   trash: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v5M9.2 6.5v5"/></svg>'
 };
 
@@ -459,7 +461,8 @@ function renderHeader() {
   var note = inf.note.trim() ? '<p class="note">' + esc(inf.note) + '</p>' : '';
   var right = '';
   if (canEdit && !editing) right = '<button class="btn" id="btnEdit" type="button">' + ICON.pen + '편성 수정</button>';
-  else if (!canEdit && capsReady) right = '<span class="badge" title="공대장만 바꿀 수 있어요">보기 전용</span>';
+  else if (!canEdit && capsReady) right = '<span class="badge" title="' + (sharedMode ? '공유받은 편성이에요' : '공대장만 바꿀 수 있어요') + '">보기 전용</span>';
+  if (localMode && capsReady && !sharedMode && !editing) right += '<button class="btn" id="btnShare" type="button">' + ICON.link + '공유 링크 복사</button>';
   $('hdr').innerHTML =
     '<div class="titleblock">' +
       '<p class="eyebrow">RAID ROSTER · ' + cur + ' PLAYERS</p>' +
@@ -524,6 +527,7 @@ function renderBoard() {
 }
 
 function renderTabs() {
+  $('tabs').hidden = sharedMode;
   $('tabs').innerHTML = SIZES.map(function (n) {
     var filled = state.rosters[n].slots.filter(hasContent).length;
     var on = n === cur;
@@ -538,7 +542,11 @@ function switchTab(n) {
   renderSheet(); syncInfoInputs(true);
   renderTabs(); renderHeader(); renderBoard(); renderSummary(); renderToolbar(); renderPalette();
 }
-window.addEventListener('hashchange', function () { var n = tabFromHash(); if (n) switchTab(n); });
+window.addEventListener('hashchange', function () {
+  if (localMode && shareFromHash()) { openShareFromHash(); return; }
+  var n = tabFromHash(); if (!n) return;
+  if (sharedMode) leaveShared(n); else switchTab(n);
+});
 
 function renderSummary() {
   var vs = visibleSlots(V()), rc = roleCounts(V()), total = cur;
@@ -586,14 +594,20 @@ function renderFooter() {
   var t = fmtTime(pub.updatedAt);
   var left = localMode ? (t ? '마지막 저장 ' + t : '아직 저장하지 않은 편성') : (t ? '마지막 게시 ' + t : '아직 게시한 적 없는 예시 편성');
   var right;
-  if (localMode) right = editing ? '편집한 내용은 [저장]을 눌러야 남아요.' : '편성은 이 브라우저에만 저장돼요. 다른 기기·브라우저·시크릿 창에서는 보이지 않아요.';
+  if (sharedMode) { left = '공유 링크로 받은 편성'; right = '가져오기 전에는 내 브라우저에 저장되지 않아요.'; }
+  else if (localMode) right = editing ? '편집한 내용은 [저장]을 눌러야 남아요.' : '편성은 이 브라우저에만 저장돼요. 다른 기기·브라우저·시크릿 창에서는 보이지 않아요.';
   else right = editing ? '편집 중인 내용은 [게시하기]를 눌러야 다른 사람에게 보입니다.' : '';
   $('ft').innerHTML = '<span>' + esc(left) + '</span><span>' + esc(right) + '</span>';
 }
 
 function renderBanner() {
   var h = '';
-  if (restoreDraft && !editing) {
+  if (sharedMode) {
+    h = '<div class="banner" role="status"><span>공유받은 ' + sharedN + '인 편성 (보기 전용)</span>' +
+      (confirmKind === 'import'
+        ? '<span>내 ' + sharedN + '인 편성을 이 편성으로 덮어쓸까요?</span><button class="btn danger" type="button" data-act="share-import-yes">덮어쓰기</button><button class="btn ghost" type="button" data-act="share-cancel">취소</button>'
+        : '<button class="btn primary" type="button" data-act="share-import">내 편성으로 가져오기</button><button class="btn ghost" type="button" data-act="share-leave">내 편성 보기</button>') + '</div>';
+  } else if (restoreDraft && !editing) {
     h = '<div class="banner" role="status"><span>' + PUB() + '하지 않은 편집 내용이 이 탭에 남아 있어요.</span>' +
       '<button class="btn primary" type="button" data-act="restore">이어서 편집</button><button class="btn ghost" type="button" data-act="drop-draft">버리기</button></div>';
   }
@@ -776,6 +790,7 @@ document.addEventListener('click', function (e) {
   if (t.closest('#btnImg')) { copyImage(); return; }
   if (t.closest('#btnText')) { copyText(); return; }
   if (t.closest('#btnEdit')) { enterEdit(); return; }
+  if (t.closest('#btnShare')) { copyShareLink(); return; }
   var slot = t.closest('#board .slot');
   if (slot) { onSlotActivate(+slot.dataset.i); return; }
   var b = t.closest('[data-act]'); if (!b) return;
@@ -792,6 +807,10 @@ document.addEventListener('click', function (e) {
     case 'exit': if (same(state, pub)) exitEdit(); else { confirmKind = 'exit'; renderToolbar(); } break;
     case 'exit-yes': exitEdit(); break;
     case 'publish': doPublish(); break;
+    case 'share-import': if (rosterHasContent(myPub.rosters[sharedN])) { confirmKind = 'import'; renderBanner(); } else importShared(); break;
+    case 'share-import-yes': importShared(); break;
+    case 'share-cancel': confirmKind = null; renderBanner(); break;
+    case 'share-leave': leaveShared(sharedN); break;
     case 'restore': if (restoreDraft) enterEdit(restoreDraft.state); break;
     case 'drop-draft': restoreDraft = null; clearDraft(); renderBanner(); break;
     case 'arm':
@@ -1159,6 +1178,119 @@ function saveLocal() {
   toast('이 브라우저에 저장했어요.');
 }
 
+/* ---------- 공유 링크 (GitHub 모드): 지금 탭의 편성을 압축해 주소 #share= 에 담는다. #은 서버로 가지 않는다 ---------- */
+var ROLE_CODE = { tank: 'T', dps: 'D', heal: 'H' }, CODE_ROLE = { T: 'tank', D: 'dps', H: 'heal' };
+function candCode(x) {
+  if (!isSet(x)) return '';
+  if (x.r) return ROLE_CODE[x.r];
+  var ci = -1, si = -1, i;
+  for (i = 0; i < CLASSES.length; i++) if (CLASSES[i].k === x.c) ci = i;
+  if (ci < 0) return '';
+  if (x.s) for (i = 0; i < CLASSES[ci].specs.length; i++) if (CLASSES[ci].specs[i][0] === x.s) si = i;
+  return String.fromCharCode(97 + ci) + (si >= 0 ? si : '');
+}
+function codeCand(c) {
+  if (typeof c !== 'string' || !c) return {};
+  if (CODE_ROLE[c]) return { r: CODE_ROLE[c] };
+  var C = CLASSES[c.charCodeAt(0) - 97]; if (!C) return {};
+  var o = { c: C.k }, si = parseInt(c.slice(1), 10);
+  if (!isNaN(si) && C.specs[si]) o.s = C.specs[si][0];
+  return o;
+}
+function rosterHasContent(r) { return !!(r && (r.slots.some(hasContent) || r.info.title || r.info.when || r.info.note)); }
+function b64u(bytes) { var str = ''; for (var i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]); return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var bin = atob(str), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function pipeBytes(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+var canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+function encodeShare(n) {
+  var r = state.rosters[n];
+  var slots = r.slots.map(function (s) {
+    var t = [s.n, candCode(s.a), candCode(s.b)];
+    while (t.length && !t[t.length - 1]) t.pop();
+    return t;
+  });
+  while (slots.length && !slots[slots.length - 1].length) slots.pop();
+  var info = [r.info.title, r.info.when, r.info.note];
+  while (info.length && !info[info.length - 1]) info.pop();
+  var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, n: n, i: info, s: slots }));
+  if (!canZip) return Promise.resolve('u' + b64u(bytes));
+  return pipeBytes(bytes, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + b64u(z); });
+}
+function decodeShare(code) {
+  return Promise.resolve().then(function () {
+    if (!code || code.length > 20000) throw new Error('bad');
+    var kind = code[0], bytes = unb64u(code.slice(1));
+    if (kind === 'z') { if (!canZip) throw new Error('nozip'); return pipeBytes(bytes, new DecompressionStream('deflate-raw')); }
+    if (kind === 'u') return bytes;
+    throw new Error('bad');
+  }).then(function (bytes) {
+    if (bytes.length > 200000) throw new Error('too big'); // 압축 폭탄 방지 (정상 40인 편성은 수 KB)
+    var d = JSON.parse(new TextDecoder().decode(bytes));
+    if (!d || SIZES.indexOf(d.n) < 0 || !Array.isArray(d.s)) throw new Error('bad');
+    var i = Array.isArray(d.i) ? d.i : [];
+    var raw = { info: { title: i[0], when: i[1], note: i[2] }, slots: d.s.slice(0, d.n).map(function (t) {
+      t = Array.isArray(t) ? t : [];
+      return { n: typeof t[0] === 'string' ? t[0] : '', a: codeCand(t[1]), b: codeCand(t[2]) };
+    }) };
+    return { n: d.n, roster: normRoster(raw, d.n) };
+  });
+}
+function shareUrl(code) { return location.origin + location.pathname + '#share=' + code; }
+function shareFromHash() { var m = /^#share=([A-Za-z0-9_-]+)$/.exec(location.hash || ''); return m ? m[1] : null; }
+function copyShareLink() {
+  var n = cur, urlP = encodeShare(n).then(shareUrl);
+  var clip;
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      clip = navigator.clipboard.write([new ClipboardItem({ 'text/plain': urlP.then(function (u) { return new Blob([u], { type: 'text/plain' }); }) })]);
+    } else clip = urlP.then(function (u) { return navigator.clipboard.writeText(u); });
+  } catch (e) { clip = Promise.reject(e); }
+  clip.then(function () {
+    urlP.then(function (u) { toast(n + '인 편성 공유 링크를 복사했어요.' + (u.length > 1900 ? ' 링크가 ' + u.length + '자라 디스코드 일반 메시지(2000자)에 안 들어갈 수 있어요.' : '')); });
+  }, function () {
+    urlP.then(function (u) {
+      openModal(n + '인 편성 공유 링크', '<textarea class="modal-text" id="mLink" readonly></textarea><p class="sub">자동 복사가 막혀 있어요. 선택된 링크를 Ctrl+C(휴대폰은 길게 눌러 복사)로 복사하세요.</p>');
+      var ta = $('mLink'); ta.value = u; ta.focus(); ta.select();
+    }, function () { toast('공유 링크를 만들지 못했어요.'); });
+  });
+}
+function openShareFromHash() {
+  var code = shareFromHash();
+  return decodeShare(code).then(function (rs) {
+    if (!sharedMode) myPub = pub;
+    sharedMode = true; sharedN = rs.n; canEdit = false;
+    editing = false; armed = null; swapFrom = null; sheetIdx = null; confirmKind = null;
+    var view = normalize({ v: 2, main: rs.n, rosters: {} });
+    view.rosters[rs.n] = rs.roster;
+    pub = view; state = clone(view); cur = rs.n;
+    renderSheet(); render();
+  }, function () {
+    toast('공유 링크를 읽지 못했어요. 링크가 잘리지 않았는지 확인해 주세요.');
+    if (sharedMode) { leaveShared(sharedN); return; }
+    try { history.replaceState(null, '', location.pathname + location.search + '#r' + cur); } catch (e) {}
+  });
+}
+function leaveShared(n) {
+  if (!sharedMode) return;
+  sharedMode = false; pub = myPub; myPub = null; state = clone(pub); cur = SIZES.indexOf(n) >= 0 ? n : sharedN;
+  canEdit = true; confirmKind = null;
+  var d = readDraft(); // 공유 링크를 열기 전에 편집하던 내용이 있으면 '이어서 편집'을 띄운다
+  restoreDraft = d && d.state && !same(normalize(d.state), pub) ? d : null;
+  try { history.replaceState(null, '', location.pathname + location.search + '#r' + cur); } catch (e) {}
+  render();
+}
+function importShared() {
+  var mine = clone(myPub);
+  mine.rosters[sharedN] = clone(state.rosters[sharedN]);
+  mine.updatedAt = new Date().toISOString(); mine.main = sharedN;
+  try { localStorage.setItem(LKEY, JSON.stringify(compact(mine))); }
+  catch (e) { toast('이 브라우저는 저장을 막고 있어요(시크릿 창 등).'); return; }
+  myPub = normalize(mine);
+  var n = sharedN;
+  leaveShared(n);
+  toast('내 ' + n + '인 편성으로 가져왔어요.');
+}
+
 /* ---------- 시작 ---------- */
 render();
 (function initCaps() {
@@ -1173,7 +1305,14 @@ render();
     }
     renderHeader(); renderBanner(); renderFooter();
   }
-  if (!cl || typeof cl.use !== 'function') { localMode = true; loadStatic(function () { canEdit = true; done(); }); return; } // 편성을 다 읽은 뒤에 편집을 연다
+  if (!cl || typeof cl.use !== 'function') { // 편성을 다 읽은 뒤(공유 링크면 그것까지 연 뒤)에 편집을 연다
+    localMode = true;
+    loadStatic(function () {
+      var finish = function () { canEdit = !sharedMode; done(); };
+      if (shareFromHash()) openShareFromHash().then(finish); else finish();
+    });
+    return;
+  }
   Promise.all([cl.use('artifact'), cl.use('user')]).then(function (r) {
     artifactApi = r[0]; userApi = r[1];
     return userApi ? userApi.canEdit() : false;
