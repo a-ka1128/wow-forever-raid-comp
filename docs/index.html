@@ -170,9 +170,6 @@ h1{margin:10px 0 6px;font:400 clamp(30px,5vw,44px)/1.05 var(--f-display);letter-
 .buff .pd i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line);font:600 10px/13px var(--f-mono);font-style:normal;text-align:center;color:var(--muted)}
 .buff .pd i.on{background:var(--ok);border-color:var(--ok);color:var(--panel)}
 .buff .cnt{justify-self:end;font-family:var(--f-mono);font-size:13px;color:var(--muted)}
-.linkbtn{background:none;border:0;padding:0;margin-left:12px;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.steps{margin:0;padding-left:20px;font-size:14px;display:grid;gap:4px}
-.sheet a{color:var(--accent);font-weight:600}
 .foot{margin-top:28px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
 
 /* banners, sheets, toasts */
@@ -314,6 +311,7 @@ function cleanCand(x) {
   if (x.r === 'tank' || x.r === 'dps' || x.r === 'heal') return { r: x.r };
   return {};
 }
+function PUB() { return localMode ? '저장' : '게시'; } // 정적(GitHub) 모드는 '저장', Artifact는 '게시'
 function isSet(x) { return !!(x && (x.c || x.r)); }
 /* 10·20·40인 편성은 서로 따로 저장한다: { v:2, main, updatedAt, rosters: { 10:{info,slots}, 20:…, 40:… } } */
 var SIZES = [10, 20, 40];
@@ -473,7 +471,7 @@ function renderHeader() {
     '<div class="titleblock">' +
       '<p class="eyebrow">RAID ROSTER · ' + cur + ' PLAYERS</p>' +
       '<h1>' + cur + '인 파티 편성</h1>' +
-      '<p class="sub">공대장이 등록한 현재 파티 구성입니다.</p>' + meta + note +
+      '<p class="sub">' + (localMode ? '이 브라우저에 저장된 내 공대 파티 구성입니다.' : '공대장이 등록한 현재 파티 구성입니다.') + '</p>' + meta + note +
     '</div>' +
     '<div class="side">' +
       '<div class="actions">' + right +
@@ -593,18 +591,17 @@ function renderSummary() {
 
 function renderFooter() {
   var t = fmtTime(pub.updatedAt);
-  var left = t ? '마지막 게시 ' + t : '아직 게시한 적 없는 예시 편성';
+  var left = localMode ? (t ? '마지막 저장 ' + t : '아직 저장하지 않은 편성') : (t ? '마지막 게시 ' + t : '아직 게시한 적 없는 예시 편성');
   var right;
-  if (editing) right = localMode ? '편집한 내용은 [JSON 내보내기]로 GitHub의 roster.json에 올려야 다른 사람에게 보입니다.' : '편집 중인 내용은 [게시하기]를 눌러야 다른 사람에게 보입니다.';
-  else right = '';
-  $('ft').innerHTML = '<span>' + esc(left) + '</span><span>' + esc(right) +
-    (localMode && !editing && !staticLoadFailed ? '<button type="button" class="linkbtn" data-act="local-edit">편성 수정 (공대장용)</button>' : '') + '</span>';
+  if (localMode) right = editing ? '편집한 내용은 [저장]을 눌러야 남아요.' : '편성은 이 브라우저에만 저장돼요. 다른 기기·브라우저·시크릿 창에서는 보이지 않아요.';
+  else right = editing ? '편집 중인 내용은 [게시하기]를 눌러야 다른 사람에게 보입니다.' : '';
+  $('ft').innerHTML = '<span>' + esc(left) + '</span><span>' + esc(right) + '</span>';
 }
 
 function renderBanner() {
   var h = '';
   if (restoreDraft && !editing) {
-    h = '<div class="banner" role="status"><span>게시하지 않은 편집 내용이 이 탭에 남아 있어요.</span>' +
+    h = '<div class="banner" role="status"><span>' + PUB() + '하지 않은 편집 내용이 이 탭에 남아 있어요.</span>' +
       '<button class="btn primary" type="button" data-act="restore">이어서 편집</button><button class="btn ghost" type="button" data-act="drop-draft">버리기</button></div>';
   }
   $('banner').innerHTML = h;
@@ -639,17 +636,17 @@ function renderToolbar() {
     '<button class="btn" type="button" data-act="undo" ' + (hist.length ? '' : 'disabled') + ' title="실행 취소 (Ctrl+Z)">' + ICON.undo + '실행 취소</button>' +
     '<button class="btn" type="button" data-act="redo" ' + (redoStack.length ? '' : 'disabled') + ' title="다시 실행 (Ctrl+Shift+Z)">' + ICON.redo + '<span class="sr">다시 실행</span></button>';
   if (confirmKind === 'reset') {
-    h += '<span class="confirm">' + cur + '인 편성의 모든 칸과 공대 정보를 비울까요? (게시 전에는 실행 취소로 되돌릴 수 있어요)<button class="btn danger" type="button" data-act="reset-yes">전부 비우기</button><button class="btn ghost" type="button" data-act="confirm-no">취소</button></span>';
+    h += '<span class="confirm">' + cur + '인 편성의 모든 칸과 공대 정보를 비울까요? (' + PUB() + ' 전에는 실행 취소로 되돌릴 수 있어요)<button class="btn danger" type="button" data-act="reset-yes">전부 비우기</button><button class="btn ghost" type="button" data-act="confirm-no">취소</button></span>';
   } else {
     h += '<button class="btn danger" type="button" data-act="reset" title="이 인원 탭의 모든 칸과 공대 정보를 비웁니다">' + ICON.trash + '전체 초기화</button>';
   }
   h += '<span class="grow"></span>';
   if (confirmKind === 'exit') {
-    h += '<span class="confirm">게시하지 않은 변경을 버릴까요?<button class="btn danger" type="button" data-act="exit-yes">버리고 끝내기</button><button class="btn ghost" type="button" data-act="confirm-no">계속 편집</button></span>';
+    h += '<span class="confirm">' + PUB() + '하지 않은 변경을 버릴까요?<button class="btn danger" type="button" data-act="exit-yes">버리고 끝내기</button><button class="btn ghost" type="button" data-act="confirm-no">계속 편집</button></span>';
   } else {
-    h += '<span class="dirty' + (dirty ? '' : ' clean') + '">' + (dirty ? '게시하지 않은 변경 있음' : '변경 없음') + '</span>' +
+    h += '<span class="dirty' + (dirty ? '' : ' clean') + '">' + (dirty ? PUB() + '하지 않은 변경 있음' : '변경 없음') + '</span>' +
       '<button class="btn ghost" type="button" data-act="exit">편집 끝내기</button>' +
-      '<button class="btn primary" type="button" data-act="publish" ' + (dirty && !publishing ? '' : 'disabled') + '>' + (localMode ? 'JSON 내보내기' : publishing ? '게시 중…' : '게시하기') + '</button>';
+      '<button class="btn primary" type="button" data-act="publish" ' + (dirty && !publishing ? '' : 'disabled') + '>' + (localMode ? '저장' : publishing ? '게시 중…' : '게시하기') + '</button>';
   }
   tb.innerHTML = h;
 }
@@ -802,8 +799,7 @@ document.addEventListener('click', function (e) {
     case 'exit': if (same(state, pub)) exitEdit(); else { confirmKind = 'exit'; renderToolbar(); } break;
     case 'exit-yes': exitEdit(); break;
     case 'publish': doPublish(); break;
-    case 'local-edit': canEdit = true; enterEdit(); break;
-    case 'restore': if (restoreDraft) { if (localMode) canEdit = true; enterEdit(restoreDraft.state); } break;
+    case 'restore': if (restoreDraft) enterEdit(restoreDraft.state); break;
     case 'drop-draft': restoreDraft = null; clearDraft(); renderBanner(); break;
     case 'arm':
       var na = b.dataset.pr ? { pr: b.dataset.pr } : b.dataset.r ? { r: b.dataset.r } : { c: b.dataset.c, s: b.dataset.s || '' };
@@ -1114,7 +1110,7 @@ function toast(msg) { var t = $('toast'); t.textContent = msg; t.hidden = false;
 /* ---------- 게시 ---------- */
 function doPublish() {
   if (publishing) return;
-  if (localMode) { doExport(); return; }
+  if (localMode) { saveLocal(); return; }
   if (!artifactApi) { toast('이 화면에서는 게시할 수 없어요.'); return; }
   var next = clone(state); next.updatedAt = new Date().toISOString(); next.main = cur;
   publishing = true; renderToolbar();
@@ -1143,44 +1139,31 @@ function doPublish() {
   });
 }
 
-/* ---------- GitHub Pages(정적) 모드: roster.json을 읽고, 편집은 JSON으로 내보낸다 ---------- */
-var staticLoadFailed = false;
-var REPO_EDIT_URL = 'https://github.com/a-ka1128/wow-forever-raid-comp/edit/main/docs/roster.json';
+/* ---------- GitHub Pages(정적) 모드: 편성은 방문자마다 자기 브라우저(localStorage)에 저장, 누구나 편집 ---------- */
+var LKEY = 'rc-roster-v2';
+function readLocal() { try { var v = localStorage.getItem(LKEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function loadStatic(done) {
-  if (!window.fetch || location.protocol === 'file:' || location.protocol === 'data:') { done(); return; }
+  var useData = function (d, fromLocal) {
+    pub = normalize(d);
+    if (!fromLocal) pub.updatedAt = null; // 아직 이 브라우저에 저장한 적 없음
+    if (!editing) { state = clone(pub); cur = tabFromHash() || pub.main; render(); }
+  };
+  var saved = readLocal();
+  if (saved) { useData(saved, true); done(); return; }
+  // 처음 방문: 저장소의 roster.json을 시작 편성으로 쓴다 (못 읽으면 페이지 안 기본값)
+  if (!window.fetch || location.protocol === 'file:' || location.protocol === 'data:') { useData(pub, false); done(); return; }
   fetch('roster.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) {
-      pub = normalize(d);
-      if (!editing) { state = clone(pub); cur = tabFromHash() || pub.main; render(); }
-    }, function () {
-      // 최신 편성을 못 읽었을 때 내장 데이터로 편집·내보내면 게시된 편성을 덮어쓸 수 있으니 편집을 막는다
-      staticLoadFailed = true;
-      toast('최신 편성(roster.json)을 불러오지 못했어요. 새로고침해 주세요.');
-    })
+    .then(function (d) { useData(d, false); }, function () { useData(pub, false); })
     .then(done);
 }
-function doExport() {
+function saveLocal() {
   var next = clone(state); next.updatedAt = new Date().toISOString(); next.main = cur;
-  saveDraft({ savedAt: next.updatedAt }); // 커밋 후 새로고침해 이 시각이 보이면 초안을 지운다
-  var json = JSON.stringify(compact(next), null, 2) + '\n';
-  openModal('편성 JSON 내보내기',
-    '<ol class="steps"><li>[복사]를 누릅니다.</li>' +
-    '<li><a href="' + REPO_EDIT_URL + '" target="_blank" rel="noopener">GitHub의 roster.json 편집 화면</a>을 엽니다. 저장소에 쓰기 권한이 있는 계정으로 로그인해야 합니다.</li>' +
-    '<li>내용을 모두 지우고 붙여 넣은 뒤 [Commit changes]를 누릅니다.</li>' +
-    '<li>1~2분 뒤 이 사이트를 새로고침하면 모두에게 반영됩니다.</li></ol>' +
-    '<textarea class="modal-text" id="mJson" readonly></textarea>' +
-    '<div class="sh-foot"><button class="btn primary" type="button" id="mCopy">복사</button><button class="btn" type="button" id="mDown">파일로 받기</button><span class="grow"></span><button class="btn" type="button" data-act="modal-close">닫기</button></div>');
-  var ta = $('mJson'); ta.value = json;
-  $('mCopy').onclick = function () {
-    var p; try { p = navigator.clipboard.writeText(json); } catch (e) { p = Promise.reject(e); }
-    p.then(function () { toast('JSON을 복사했어요. GitHub 편집 화면에 붙여 넣으세요.'); }, function () { ta.focus(); ta.select(); toast('자동 복사가 막혀 있어요. 선택된 내용을 Ctrl+C로 복사하세요.'); });
-  };
-  $('mDown').onclick = function () {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    a.download = 'roster.json'; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  };
+  try { localStorage.setItem(LKEY, JSON.stringify(compact(next))); }
+  catch (e) { toast('이 브라우저는 저장을 막고 있어요(시크릿 창 등). 이미지·텍스트 복사로 보관하세요.'); return; }
+  pub = normalize(next); clearDraft();
+  editing = false; state = clone(pub); armed = null; swapFrom = null; sheetIdx = null; confirmKind = null;
+  renderSheet(); render();
+  toast('이 브라우저에 저장했어요.');
 }
 
 /* ---------- 시작 ---------- */
@@ -1189,15 +1172,15 @@ render();
   var cl = window.claude;
   function done() {
     capsReady = true;
-    if (canEdit || (localMode && !staticLoadFailed)) {
+    if (canEdit) {
       var d = readDraft();
-      if (d && d.savedAt && d.savedAt === pub.updatedAt) { clearDraft(); toast('게시했어요. 링크를 가진 모두가 이 편성을 봅니다.'); }
+      if (d && d.savedAt && d.savedAt === pub.updatedAt) { clearDraft(); if (!localMode) toast('게시했어요. 링크를 가진 모두가 이 편성을 봅니다.'); }
       else if (d && d.state && !same(normalize(d.state), pub)) restoreDraft = d;
       else if (d) clearDraft();
     }
     renderHeader(); renderBanner(); renderFooter();
   }
-  if (!cl || typeof cl.use !== 'function') { localMode = true; canEdit = false; loadStatic(done); return; }
+  if (!cl || typeof cl.use !== 'function') { localMode = true; loadStatic(function () { canEdit = true; done(); }); return; } // 편성을 다 읽은 뒤에 편집을 연다
   Promise.all([cl.use('artifact'), cl.use('user')]).then(function (r) {
     artifactApi = r[0]; userApi = r[1];
     return userApi ? userApi.canEdit() : false;
