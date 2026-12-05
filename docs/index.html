@@ -139,8 +139,8 @@ h1{margin:10px 0 6px;font:400 clamp(30px,5vw,44px)/1.05 var(--f-display);letter-
 .slot.drop{outline:3px solid var(--accent)!important;outline-offset:2px}
 .slot.dragging{opacity:.35}
 .slot.swapfrom{outline:3px dashed var(--accent);outline-offset:2px}
-.ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;opacity:.92;box-shadow:0 10px 30px rgb(0 0 0 / .3)}
-.ghost.chip{width:auto!important;height:auto!important}
+.drag-ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;opacity:.92;box-shadow:0 10px 30px rgb(0 0 0 / .3)}
+.drag-ghost.chip{width:auto!important;height:auto!important}
 .is-dragging,.is-dragging *{cursor:grabbing!important}
 .hidden-note{margin:10px 0 0;font-size:13px;color:var(--muted)}
 
@@ -441,6 +441,7 @@ var ICON = {
   pen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>',
   undo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4L2 7l3 3"/><path d="M2 7h7.5a4 4 0 010 8H7"/></svg>',
   redo: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M11 4l3 3-3 3"/><path d="M14 7H6.5a4 4 0 000 8H9"/></svg>',
+  close: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
   link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6.5 9.5l3-3"/><path d="M7 4.5l1.2-1.2a2.8 2.8 0 014 4L11 8.5"/><path d="M9 11.5l-1.2 1.2a2.8 2.8 0 01-4-4L5 7.5"/></svg>',
   trash: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v5M9.2 6.5v5"/></svg>'
 };
@@ -656,10 +657,13 @@ function renderToolbar() {
   }
   h += '<span class="grow"></span>';
   if (confirmKind === 'exit') {
-    h += '<span class="confirm">' + PUB() + '하지 않은 변경을 버릴까요?<button class="btn danger" type="button" data-act="exit-yes">버리고 끝내기</button><button class="btn ghost" type="button" data-act="confirm-no">계속 편집</button></span>';
+    h += '<span class="confirm">' + PUB() + '하지 않은 변경이 있어요. ' + PUB() + '할까요?' +
+      '<button class="btn primary" type="button" data-act="exit-save">' + PUB() + '하고 끝내기</button>' +
+      '<button class="btn danger" type="button" data-act="exit-yes">' + PUB() + ' 안 하고 끝내기</button>' +
+      '<button class="btn ghost" type="button" data-act="confirm-no">계속 편집</button></span>';
   } else {
     h += '<span class="dirty' + (dirty ? '' : ' clean') + '">' + (dirty ? PUB() + '하지 않은 변경 있음' : '변경 없음') + '</span>' +
-      '<button class="btn ghost" type="button" data-act="exit">편집 끝내기</button>' +
+      '<button class="btn" type="button" data-act="exit" title="편집을 그만두고 마지막으로 ' + PUB() + '한 편성으로 돌아갑니다">' + ICON.close + '편집 취소</button>' +
       '<button class="btn primary" type="button" data-act="publish" ' + (dirty && !publishing ? '' : 'disabled') + '>' + (localMode ? '저장' : publishing ? '게시 중…' : '게시하기') + '</button>';
   }
   tb.innerHTML = h;
@@ -813,6 +817,7 @@ document.addEventListener('click', function (e) {
     case 'confirm-no': confirmKind = null; renderToolbar(); break;
     case 'exit': if (same(state, pub)) exitEdit(); else { confirmKind = 'exit'; renderToolbar(); } break;
     case 'exit-yes': exitEdit(); break;
+    case 'exit-save': confirmKind = null; renderToolbar(); doPublish(); break;
     case 'publish': doPublish(); break;
     case 'share-import': if (rosterHasContent(myPub.rosters[sharedN])) { confirmKind = 'import'; renderBanner(); } else importShared(); break;
     case 'share-import-yes': importShared(); break;
@@ -898,7 +903,7 @@ document.addEventListener('pointermove', function (e) {
     drag.on = true;
     var r = drag.el.getBoundingClientRect();
     var gh = drag.el.cloneNode(true);
-    gh.removeAttribute('data-drag'); gh.classList.add('ghost'); gh.classList.remove('drop', 'swapfrom');
+    gh.removeAttribute('data-drag'); gh.classList.add('drag-ghost'); gh.classList.remove('drop', 'swapfrom');
     gh.style.width = r.width + 'px'; gh.style.height = r.height + 'px';
     drag.dx = drag.x - r.left; drag.dy = drag.y - r.top; drag.ghost = gh;
     document.body.appendChild(gh);
