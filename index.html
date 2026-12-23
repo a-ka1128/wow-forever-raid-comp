@@ -82,6 +82,7 @@ h1{margin:10px 0 6px;font:400 clamp(30px,5vw,44px)/1.05 var(--f-display);letter-
 .editbar .grow{flex:1 1 0}
 .dirty{font-size:13px;font-weight:600;color:var(--accent)}
 .dirty.clean{color:var(--muted);font-weight:500}
+.imgcopy{display:inline-flex;flex-wrap:wrap;gap:6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:transparent;padding:8px 12px;font-weight:600;font-size:14px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
@@ -473,7 +474,10 @@ function renderHeader() {
     '<div class="side">' +
       '<div class="actions">' + right +
         '<button class="btn" id="btnText" type="button">' + ICON.txt + '텍스트 복사</button>' +
-        '<button class="btn primary" id="btnImg" type="button">' + ICON.img + '편성표 이미지 복사</button>' +
+        '<span class="imgcopy"><span class="seg" role="group" aria-label="이미지 색">' + [['light', '라이트'], ['dark', '다크']].map(function (t) {
+          return '<button type="button" id="imgT-' + t[0] + '" data-act="img-theme" data-t="' + t[0] + '" title="이미지를 ' + t[1] + ' 배경으로 만들기" aria-pressed="' + (imgTheme() === t[0]) + '">' + t[1] + '</button>';
+        }).join('') + '</span>' +
+        '<button class="btn primary" id="btnImg" type="button">' + ICON.img + '편성표 이미지 복사</button></span>' +
       '</div>' +
       '<div class="roles" aria-label="역할 집계">' +
         '<div class="tank"><span class="k">탱커</span><span class="v">' + rc.tank + '</span></div>' +
@@ -803,6 +807,7 @@ document.addEventListener('click', function (e) {
   var s = sheetIdx !== null ? V().slots[sheetIdx] : null;
   switch (act) {
     case 'tab': switchTab(+b.dataset.n); break;
+    case 'img-theme': setImgTheme(b.dataset.t); break;
     case 'undo': undo(); break;
     case 'redo': redo(); break;
     case 'reset': confirmKind = 'reset'; renderToolbar(); break;
@@ -970,13 +975,30 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 var FB = '"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
 var FM = '"IBM Plex Mono",Consolas,monospace';
 var FD = '"Black Han Sans","IBM Plex Sans KR","Malgun Gothic",sans-serif';
-function makePNG(st) {
+/* 이미지 색: 라이트·다크. 고른 값은 이 브라우저에 기억하고, 고른 적 없으면 지금 화면 테마를 따른다 */
+var IMG_THEMES = {
+  light: { BG: '#eef1f5', PANEL: '#ffffff', INK: '#141920', MUTED: '#59636f', LINE: '#c3cbd5', NONE: '#c8cfd8', EDGE: 0.72, role: { tank: '#3867ae', heal: '#2a8150', dps: '#ad432d' } },
+  dark: { BG: '#11151b', PANEL: '#1a2029', INK: '#e8ecf1', MUTED: '#9aa4b1', LINE: '#2c3542', NONE: '#3a4452', EDGE: 1, role: ROLE_HEX }
+};
+var IKEY = 'rc-img-theme', imgThemePick = null;
+function imgTheme() {
+  if (imgThemePick) return imgThemePick;
+  try { var v = localStorage.getItem(IKEY); if (IMG_THEMES[v] && (v === 'light' || v === 'dark')) return (imgThemePick = v); } catch (e) {}
+  var t = document.documentElement.getAttribute('data-theme');
+  if (t === 'light' || t === 'dark') return t;
+  return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function setImgTheme(t) { imgThemePick = t; try { localStorage.setItem(IKEY, t); } catch (e) {} renderHeader(); var b = $('imgT-' + t); if (b) b.focus(); }
+/* 이름 없는 칸의 옅은 색: 글자가 읽히는 한(대비 4.5) 가장 진하게 섞는다 */
+function tint(hex, C) { for (var t = 0.55; t > 0.2; t -= 0.05) { var m = mix(hex, C.PANEL, t); if (contrast(m, C.INK) >= 4.5) return m; } return mix(hex, C.PANEL, 0.2); }
+function makePNG(st, theme) {
+  var C = IMG_THEMES[theme];
   var fonts = document.fonts ? Promise.all([
     document.fonts.load('700 17px "IBM Plex Sans KR"', '가'), document.fonts.load('500 13px "IBM Plex Sans KR"', '가'),
     document.fonts.load('32px "Black Han Sans"', '가'), document.fonts.load('600 12px "IBM Plex Mono"', 'A')
   ]).catch(function () {}) : Promise.resolve();
   return fonts.then(function () {
-    var BG = '#11151b', PANEL = '#1a2029', INK = '#e8ecf1', MUTED = '#9aa4b1', LINE = '#2c3542';
+    var BG = C.BG, PANEL = C.PANEL, INK = C.INK, MUTED = C.MUTED, LINE = C.LINE;
     var groups = st.size / 5, cols = Math.min(groups, 4), rows = Math.ceil(groups / cols);
     var P = 28, CW = 196, CG = 12, CH = 62, SG = 6, LH = 30, RG = 16, HH = 112, FH = 26;
     var W = P * 2 + cols * CW + (cols - 1) * CG;
@@ -992,7 +1014,7 @@ function makePNG(st) {
     var inf = st.info, line = [inf.title.trim(), inf.when.trim()].filter(Boolean).join('  ·  ');
     ctx.font = '500 14px ' + FB; ctx.fillStyle = MUTED;
     var rc = roleCounts(st);
-    var boxes = [['탱커', rc.tank, ROLE_HEX.tank], ['딜러', rc.dps, ROLE_HEX.dps], ['힐러', rc.heal, ROLE_HEX.heal]];
+    var boxes = [['탱커', rc.tank, C.role.tank], ['딜러', rc.dps, C.role.dps], ['힐러', rc.heal, C.role.heal]];
     var BW = 64, bx = W - P - boxes.length * BW;
     var infoMax = bx - P - 16;
     if (line) { ctx.fillStyle = INK; ctx.font = '600 15px ' + FB; ctx.fillText(fit(ctx, line, infoMax), P, P + 80); }
@@ -1011,12 +1033,12 @@ function makePNG(st) {
       var col = g % cols, row = Math.floor(g / cols);
       var x = P + col * (CW + CG), y = top0 + row * (LH + 5 * CH + 4 * SG + RG);
       ctx.fillStyle = INK; ctx.font = '700 15px ' + FB; ctx.fillText((g + 1) + '파티', x + 2, y + 18);
-      for (var k = 0; k < 5; k++) drawSlot(ctx, x, y + LH + k * (CH + SG), CW, CH, st.slots[g * 5 + k], { PANEL: PANEL, INK: INK, MUTED: MUTED, LINE: LINE });
+      for (var k = 0; k < 5; k++) drawSlot(ctx, x, y + LH + k * (CH + SG), CW, CH, st.slots[g * 5 + k], C);
     }
     ctx.fillStyle = MUTED; ctx.font = '500 11px ' + FB;
     ctx.fillText('WoW 포에버 공대 편성', P, H - P + 4);
     ctx.textAlign = 'right';
-    var stamp = same(state, pub) ? (pub.updatedAt ? '게시 ' + fmtTime(pub.updatedAt) : '예시 편성') : '게시 전 편집본 · ' + fmtTime(new Date().toISOString());
+    var stamp = same(state, pub) ? (pub.updatedAt ? PUB() + ' ' + fmtTime(pub.updatedAt) : sharedMode ? '공유받은 편성' : '') : PUB() + ' 전 편집본 · ' + fmtTime(new Date().toISOString());
     ctx.fillText(stamp, W - P, H - P + 4);
     return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); });
   });
@@ -1034,15 +1056,16 @@ function drawSlot(ctx, x, y, w, h, s, C) {
     return;
   }
   var a = s.a, b = isSet(s.b) ? s.b : null, tbd = !s.n.trim();
-  var hexOf = function (c) { return c.c ? CL[c.c].c : c.r ? ROLE_HEX[c.r] : '#3a4452'; };
+  var hexOf = function (c) { return c.c ? CL[c.c].c : c.r ? C.role[c.r] : C.NONE; };
   var f1 = hexOf(a), f2 = b ? hexOf(b) : null;
-  var fill1 = tbd ? mix(f1, C.PANEL, 0.26) : f1, fill2 = f2 ? (tbd ? mix(f2, C.PANEL, 0.26) : f2) : null;
+  var fill1 = tbd ? tint(f1, C) : f1, fill2 = f2 ? (tbd ? tint(f2, C) : f2) : null;
   ctx.save(); ctx.clip();
   ctx.fillStyle = fill1; ctx.fillRect(x, y, w, h);
   if (fill2) { ctx.fillStyle = fill2; ctx.fillRect(x + w / 2, y, w / 2, h); }
   ctx.restore();
-  if (tbd) { rr(ctx, x + 1, y + 1, w - 2, h - 2, 8); ctx.setLineDash([5, 4]); ctx.strokeStyle = b ? C.MUTED : f1; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
-  var nameInk = tbd ? C.MUTED : (b ? inkForPair(f1, f2) : inkFor(f1));
+  if (tbd) { rr(ctx, x + 1, y + 1, w - 2, h - 2, 8); ctx.setLineDash([5, 4]); ctx.strokeStyle = b ? C.MUTED : mix(f1, C.INK, C.EDGE); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
+  else if (contrast(f1, C.BG) < 1.25) { rr(ctx, x + 1, y + 1, w - 2, h - 2, 8); ctx.strokeStyle = C.LINE; ctx.lineWidth = 1.5; ctx.stroke(); } // 밝은 배경 위 사제(흰색) 칸 테두리
+  var nameInk = tbd ? C.INK : (b ? inkForPair(f1, f2) : inkFor(f1));
   var subInk1 = tbd ? C.INK : inkFor(f1), subInk2 = f2 ? (tbd ? C.INK : inkFor(f2)) : null;
   // name: 17 → 15 → 13px, max 2 lines
   var name = slotName(s), lines, size;
@@ -1073,7 +1096,7 @@ function drawSlot(ctx, x, y, w, h, s, C) {
 }
 var downloadsApi;
 function copyImage() {
-  var blobP = makePNG(V());
+  var blobP = makePNG(V(), imgTheme());
   var p;
   try {
     if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') throw new Error('no clipboard');
